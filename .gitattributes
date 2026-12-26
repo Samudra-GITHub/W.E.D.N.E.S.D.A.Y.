@@ -1,0 +1,2 @@
+# Windows line endings would corrupt these, and git apply would refuse them.
+*.patch -text

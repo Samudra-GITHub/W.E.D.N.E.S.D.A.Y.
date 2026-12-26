@@ -1,11 +1,12 @@
 name: Earth
 
 # Earth is a pinned copy of another project plus patches/wednesday-earth.patch, so only a
-# change to the patch, or to this file, can change the result.
+# change to the patch, its line-ending rule, or this file can change the result.
 on:
   push:
     paths:
       - 'patches/**'
+      - '.gitattributes'
       - '.github/workflows/earth.yml'
   workflow_dispatch:
 
