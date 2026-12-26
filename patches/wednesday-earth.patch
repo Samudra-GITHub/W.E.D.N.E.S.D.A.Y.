@@ -8282,10 +8282,10 @@ index b2c052e..2bd3b8d 100644
  .rail-card-labels {
 diff --git a/src/ui/styles/wednesday.css b/src/ui/styles/wednesday.css
 new file mode 100644
-index 0000000..4defd65
+index 0000000..a923598
 --- /dev/null
 +++ b/src/ui/styles/wednesday.css
-@@ -0,0 +1,504 @@
+@@ -0,0 +1,538 @@
 +/*
 + * W.E.D.N.E.S.D.A.Y. Earth: the planet is the interface. The desktop shell supplies
 + * the brand and status bar over the top 56px, so nothing here repeats them.
@@ -8718,6 +8718,40 @@ index 0000000..4defd65
 +  body.ui-embed-full:not(.mobile-shell) .earth-dial__actions {
 +    top: 148px;
 +    bottom: auto;
++  }
++}
++
++/* Half-width: the dock's side buttons are too narrow for an icon beside its label, so the
++   label goes underneath instead of running behind the voice card. */
++@media (min-width: 621px) and (max-width: 900px) {
++  body.ui-embed-full:not(.mobile-shell) #command-dock {
++    --dock-side-compact: 5.75rem;
++  }
++  /* The dock reaches the coordinates here, so they go above the map credits. */
++  body.ui-embed-full:not(.mobile-shell) #intel-hud .hud-bottom-left {
++    bottom: calc(2vh + 7.25rem) !important;
++  }
++  body.ui-embed-full:not(.mobile-shell)
++    #command-dock
++    :is(#location-bar .location-toolbar-label, #control-panel .panel-title) {
++    display: flex;
++    flex-direction: column;
++    align-items: center;
++    gap: 3px;
++    width: 100%;
++    margin: 0;
++    padding: 0;
++    font-size: 0.6rem;
++    letter-spacing: 0.03em;
++    line-height: 1.15;
++    text-align: center;
++    white-space: normal;
++  }
++  body.ui-embed-full:not(.mobile-shell)
++    #command-dock
++    :is(#location-bar .location-toolbar-label, #control-panel .panel-title)
++    .dock-label-icon {
++    margin: 0;
 +  }
 +}
 +
