@@ -83,7 +83,7 @@ Type or say a question on the World screen, such as *"Show earthquakes above mag
 
 - **Earth confirms, not the model.** Each request is checked three times (backend, app, globe) and anything outside the contract is refused. The answer panel says *Waiting for Earth to confirm* until the globe reports back, then marks each request done or failed.
 - **You can see how it was read.** The panel shows the tool and its arguments, the records as a clickable list, and every source with its retrieval time.
-- **Invented records are flagged.** The model can write a convincing earthquake no source returned; every one the answer names is checked against the real records, and a warning appears above the answer if one doesn't match.
+- **Invented records are flagged.** The model can write a convincing earthquake no source returned; every one the answer names is checked against the real records, and a warning appears above the answer if one doesn't match. Fire strengths, counts and coordinates are checked the same way.
 - **No code from the model.** It can't send scripts, URLs or commands to the globe; only the fixed list of actions exists.
 
 **What happened here?** Press it on the globe, then click anywhere. You get the current weather there and every record from the past 7 days whose own coordinates fall within 250 km, with the sources consulted and any that couldn't be reached. Country-wide reports are never pinned to the point.

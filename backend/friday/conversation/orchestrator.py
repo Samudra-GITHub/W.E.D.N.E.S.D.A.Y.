@@ -28,6 +28,7 @@ from schemas.contracts import (
 from backend.friday.models.base import BaseModelAdapter
 from backend.friday.models.ollama_adapter import ModelConnectionError, ModelTimeoutError
 from backend.friday.earth.actions import MAX_ACTIONS, actions_for_tool_result, unmatched_record_mentions
+from backend.friday.earth.fire_check import unmatched_fire_claims
 from backend.friday.policy.broker import CapabilityBroker
 from backend.friday.tools.registry import ToolRegistry
 
@@ -38,6 +39,8 @@ logger = logging.getLogger("friday.conversation")
 
 # Earth requests gathered during the turn being run.
 _TURN_ACTIONS: contextvars.ContextVar = contextvars.ContextVar("turn_earth_actions")
+# Each tool call's name, arguments and output in the turn being run, to check the answer against.
+_TURN_RESULTS: contextvars.ContextVar = contextvars.ContextVar("turn_tool_results")
 
 SYSTEM_PROMPT = """You are W.E.D.N.E.S.D.A.Y., a concise, precise, and dependable local AI desktop assistant.
 Use tools when host information, permitted actions, or real-world facts are needed.
@@ -380,14 +383,22 @@ class ConversationOrchestrator:
     async def execute_turn(self, request: ConversationRequest) -> ConversationResponse:
         """Run one turn, recording its phase for `progress` until it finishes."""
         actions: List[Dict[str, Any]] = []
+        results: List[Any] = []
         token = _TURN_ACTIONS.set(actions)
+        results_token = _TURN_RESULTS.set(results)
         try:
             response = await self._execute_turn(request)
             response.earth_actions = actions[:MAX_ACTIONS]
-            response.unmatched_mentions = unmatched_record_mentions(response.response, actions)
+            # A blocked or crashed call returned nothing, so it supports nothing in the answer.
+            results += [(call.tool_name, call.arguments or {}, {"ok": False}) for call in response.tool_calls if not call.ok]
+            response.unmatched_mentions = [
+                *unmatched_record_mentions(response.response, actions),
+                *unmatched_fire_claims(response.response, request.message, results),
+            ]
             return response
         finally:
             _TURN_ACTIONS.reset(token)
+            _TURN_RESULTS.reset(results_token)
             if request.request_id:
                 self._progress.pop(request.request_id, None)
 
@@ -683,6 +694,9 @@ class ConversationOrchestrator:
                                 turn_actions.append(raw_output["requested"])
                             else:
                                 turn_actions.extend(actions_for_tool_result(tool_name, proposal.arguments, raw_output))
+                        turn_results = _TURN_RESULTS.get(None)
+                        if turn_results is not None:
+                            turn_results.append((tool_name, dict(proposal.arguments), raw_output))
                         # Extract source references from real tool output
                         new_sources = self._extract_sources_from_output(tool_name, raw_output)
                         collected_sources.extend(new_sources)

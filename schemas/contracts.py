@@ -573,7 +573,7 @@ class ConversationResponse(BaseModel):
     status: str = Field(default="ok", description="Status: 'ok', 'ollama_unavailable', 'turn_limit_reached', 'cancelled', or 'error'")
     error: Optional[str] = Field(default=None, description="Error detail if status is not ok")
     earth_actions: List[Dict[str, Any]] = Field(default_factory=list, description="Validated Earth view requests. The Earth screen confirms each one")
-    unmatched_mentions: List[str] = Field(default_factory=list, description="Records the answer names that no tool returned")
+    unmatched_mentions: List[str] = Field(default_factory=list, description="Records and fire facts in the answer that no tool returned")
     approvals: List["PendingApproval"] = Field(default_factory=list, description="Actions awaiting the user's explicit approval")
 
 
