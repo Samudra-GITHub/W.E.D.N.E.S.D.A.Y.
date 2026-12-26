@@ -115,6 +115,9 @@ export const SettingsView: React.FC = () => {
               <div className="notice notice--warn"><Icon name="alert" size={15} /><div>Voice settings could not be loaded: {voice.configError}</div></div>
             </div>
           )}
+          <Row label="Voice" hint="When off, the microphone won’t open, and the backend refuses to transcribe or speak.">
+            <button type="button" role="switch" className="switch" aria-checked={voice.voiceEnabled} onClick={() => voice.setVoiceEnabled(!voice.voiceEnabled)} aria-label="Voice" />
+          </Row>
           <Row label="Microphone" hint="Device names appear after you grant microphone access once.">
             <select
               className="field"
@@ -129,17 +132,17 @@ export const SettingsView: React.FC = () => {
             </select>
           </Row>
           <Row label="Speak replies aloud" hint="Off by default. Press Esc at any time to stop playback.">
-            <button type="button" role="switch" className="switch" aria-checked={voice.outputEnabled} onClick={() => voice.setOutputEnabled(!voice.outputEnabled)} aria-label="Speak replies aloud" />
+            <button type="button" role="switch" className="switch" aria-checked={voice.voiceEnabled && voice.outputEnabled} disabled={!voice.voiceEnabled} onClick={() => voice.setOutputEnabled(!voice.outputEnabled)} aria-label="Speak replies aloud" />
           </Row>
-          <Row label="Voice" hint="Installed Windows voices.">
-            <select className="field" value={voice.selectedVoice ?? ''} onChange={(e) => voice.setSelectedVoice(e.target.value || null)} aria-label="Voice" disabled={!voice.voices.length}>
+          <Row label="Speaking voice" hint="Installed Windows voices.">
+            <select className="field" value={voice.selectedVoice ?? ''} onChange={(e) => voice.setSelectedVoice(e.target.value || null)} aria-label="Speaking voice" disabled={!voice.voices.length}>
               <option value="">System default</option>
               {voice.voices.map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
             <button
               type="button"
               className="btn btn--sm"
-              disabled={!online || testingVoice}
+              disabled={!online || !voice.voiceEnabled || testingVoice}
               onClick={async () => {
                 setTestingVoice(true);
                 await voice.speak('This is how I will sound when I answer you.');

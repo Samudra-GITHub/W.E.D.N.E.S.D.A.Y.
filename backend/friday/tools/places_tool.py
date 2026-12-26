@@ -57,10 +57,10 @@ class ReverseGeocodeTool(BaseTool):
         if lat is None or lng is None:
             loc_status = self.location_service.get_status()
             fix = loc_status.latest_fix
-            if fix is None or fix.status != FixStatus.ACQUIRED or fix.latitude is None or fix.longitude is None:
+            if fix is None or fix.status != FixStatus.FRESH or fix.latitude is None or fix.longitude is None:
                 fix = await self.location_service.poll_once()
 
-            if fix is None or fix.status != FixStatus.ACQUIRED or fix.latitude is None or fix.longitude is None:
+            if fix is None or fix.status != FixStatus.FRESH or fix.latitude is None or fix.longitude is None:
                 return {
                     "ok": False,
                     "status": "no_fix",
@@ -173,10 +173,10 @@ class SearchNearbyPlacesTool(BaseTool):
         if lat is None or lng is None:
             loc_status = self.location_service.get_status()
             fix = loc_status.latest_fix
-            if fix is None or fix.status != FixStatus.ACQUIRED or fix.latitude is None or fix.longitude is None:
+            if fix is None or fix.status != FixStatus.FRESH or fix.latitude is None or fix.longitude is None:
                 fix = await self.location_service.poll_once()
 
-            if fix is None or fix.status != FixStatus.ACQUIRED or fix.latitude is None or fix.longitude is None:
+            if fix is None or fix.status != FixStatus.FRESH or fix.latitude is None or fix.longitude is None:
                 return {
                     "ok": False,
                     "status": "no_fix",

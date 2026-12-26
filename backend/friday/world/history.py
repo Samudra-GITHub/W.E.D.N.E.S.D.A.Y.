@@ -23,7 +23,8 @@ logger = logging.getLogger("friday.world.history")
 FDSN_URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 EARLIEST = date(1900, 1, 1)
 MAX_RANGE_DAYS = 92
-MAX_RECORDS = 500
+# Per provider and request. A result cut off here is always reported in `truncated`.
+MAX_RECORDS = 5000
 
 
 class HistoryRangeError(ValueError):
@@ -49,6 +50,7 @@ class HistoryResult:
     records: List[Dict[str, Any]] = field(default_factory=list)
     consulted: List[Dict[str, Any]] = field(default_factory=list)
     missing: List[Dict[str, str]] = field(default_factory=list)
+    truncated: List[Dict[str, str]] = field(default_factory=list)
 
 
 def _iso_from_ms(ms: Any) -> Optional[str]:
@@ -149,7 +151,7 @@ class HistoryService:
             "endtime": (end + timedelta(days=1)).isoformat(),
             "minmagnitude": min_magnitude,
             "orderby": "time",
-            "limit": MAX_RECORDS,
+            "limit": MAX_RECORDS + 1,  # one extra shows whether anything was cut off
         }
         if center and radius_km:
             params.update(latitude=center[0], longitude=center[1], maxradiuskm=radius_km)
@@ -159,7 +161,18 @@ class HistoryService:
             logger.warning("USGS history request failed: %s", exc)
             result.missing.append({"provider": "USGS", "reason": "The earthquake catalogue couldn't be reached."})
             return
-        records = earthquake_records(data.get("features") or [])
+        features = data.get("features") or []
+        records = earthquake_records(features[:MAX_RECORDS])
+        if len(features) > MAX_RECORDS:
+            # Newest first, so what's missing is the start of the period.
+            oldest = min((r["time_utc"] for r in records), default="")[:10]
+            result.truncated.append({
+                "provider": "USGS",
+                "reason": (
+                    f"Only the newest {MAX_RECORDS:,} earthquakes were retrieved, so {oldest or 'the start of the period'} "
+                    "and earlier is incomplete. Raise the minimum magnitude or shorten the period."
+                ),
+            })
         result.records.extend(records)
         result.consulted.append({"provider": "USGS earthquake catalogue", "count": len(records), "url": FDSN_URL})
 
@@ -170,7 +183,7 @@ class HistoryService:
         result: HistoryResult,
         bbox: Optional[Tuple[float, float, float, float]] = None,
     ) -> None:
-        params: Dict[str, Any] = {"status": "all", "start": start.isoformat(), "end": end.isoformat(), "limit": MAX_RECORDS}
+        params: Dict[str, Any] = {"status": "all", "start": start.isoformat(), "end": end.isoformat(), "limit": MAX_RECORDS + 1}
         if bbox:
             params["bbox"] = ",".join(f"{v:.4f}" for v in bbox)
         try:
@@ -179,6 +192,12 @@ class HistoryService:
             logger.warning("EONET history request failed: %s", exc)
             result.missing.append({"provider": "NASA EONET", "reason": "The natural events archive couldn't be reached."})
             return
-        records = eonet_records(data.get("events") or [], start, end)
+        events = data.get("events") or []
+        records = eonet_records(events[:MAX_RECORDS], start, end)
+        if len(events) > MAX_RECORDS:
+            result.truncated.append({
+                "provider": "NASA EONET",
+                "reason": f"Only {MAX_RECORDS:,} natural events were retrieved, so some are missing. Shorten the period.",
+            })
         result.records.extend(records)
         result.consulted.append({"provider": "NASA EONET", "count": len(records), "url": settings.nasa_eonet_url})

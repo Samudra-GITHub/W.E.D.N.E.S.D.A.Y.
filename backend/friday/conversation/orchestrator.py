@@ -234,14 +234,16 @@ class ConversationOrchestrator:
             elif tool_name == "get_weather":
                 weather_data = output.get("weather") or output
                 if isinstance(weather_data, dict):
-                    lat = output.get("latitude", 0)
-                    lng = output.get("longitude", 0)
+                    lat, lng = weather_data.get("latitude"), weather_data.get("longitude")
+                    where = f"({lat:.2f}°, {lng:.2f}°)" if lat is not None and lng is not None else ""
+                    if weather_data.get("location_name"):
+                        where = f"{weather_data['location_name']} {where}".strip()
                     cond = weather_data.get("condition") or "Atmospheric observation"
                     temp = weather_data.get("temperature_c")
                     temp_str = f"{temp}°C" if temp is not None else ""
                     sources.append(
                         SourceReference(
-                            title=f"Open-Meteo Weather: {cond} {temp_str} ({lat:.2f}°, {lng:.2f}°)",
+                            title=" ".join(x for x in ("Open-Meteo Weather:", cond, temp_str, where) if x),
                             url="https://open-meteo.com/",
                             publisher="Open-Meteo",
                             retrieved_at_utc=output.get("retrieved_at_utc") or output.get("retrieved_at"),
@@ -254,11 +256,10 @@ class ConversationOrchestrator:
             elif tool_name == "get_natural_events" and "events" in output:
                 for evt in output.get("events", [])[:5]:
                     if isinstance(evt, dict):
-                        src_url = evt.get("sources", [{}])[0].get("url") if evt.get("sources") else "https://eonet.gsfc.nasa.gov/"
                         sources.append(
                             SourceReference(
                                 title=f"NASA EONET: {evt.get('title', 'Natural Event')}",
-                                url=src_url,
+                                url=evt.get("source_url") or "https://eonet.gsfc.nasa.gov/",
                                 publisher="NASA Earth Observatory (EONET v3)",
                                 retrieved_at_utc=output.get("retrieved_at_utc") or output.get("retrieved_at"),
                                 is_stale=output.get("is_stale", False),
@@ -272,7 +273,7 @@ class ConversationOrchestrator:
                     if isinstance(d, dict):
                         sources.append(
                             SourceReference(
-                                title=f"GDACS {d.get('alert_level', '')} Alert: {d.get('name', 'Disaster')}",
+                                title=f"GDACS {d.get('alert_level', '')} Alert: {d.get('title') or 'Disaster'}",
                                 url=d.get("url") or "https://www.gdacs.org/",
                                 publisher="Global Disaster Alert and Coordination System (GDACS)",
                                 retrieved_at_utc=output.get("retrieved_at_utc") or output.get("retrieved_at"),

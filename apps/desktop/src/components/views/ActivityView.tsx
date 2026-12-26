@@ -21,8 +21,23 @@ type Row = {
 
 type Filter = 'all' | 'broker' | 'denied' | 'session';
 
-const fromAudit = (e: AuditEvent): Row => {
+/** One broker log entry as a timeline row. */
+export const fromAudit = (e: AuditEvent): Row => {
   const denied = e.outcome === 'denied';
+  if (e.kind === 'approval' || e.kind === 'execution') {
+    const settled = e.outcome === 'approved' || e.outcome === 'succeeded';
+    return {
+      key: `a${e.seq}`,
+      at: Date.parse(e.at_utc),
+      source: 'broker',
+      title: `${e.kind === 'approval' ? 'Approval' : 'Action'} ${e.outcome.replace(/_/g, ' ')} · ${e.tool}`,
+      details: e.reason || undefined,
+      tone: denied || e.outcome === 'failed' ? 'danger' : settled ? 'ok' : 'warn',
+      label: e.kind,
+      icon: e.kind === 'approval' ? 'shield' : 'bolt',
+      digest: e.args_digest,
+    };
+  }
   return {
     key: `a${e.seq}`,
     at: Date.parse(e.at_utc),

@@ -56,6 +56,20 @@ def test_enable_and_disable_voice_privacy(mock_voice_service):
     assert disable_res.current_state == VoiceStateEnum.DISABLED
 
 
+def test_voice_off_refuses_to_transcribe_or_speak(mock_voice_service):
+    """The switch is enforced by the backend, both at startup and after the user turns voice off."""
+    audio = STTTranscriptionRequest(audio_base64=base64.b64encode(DUMMY_WAV_HEADER).decode("ascii"))
+    speech = TTSSynthesisRequest(text="Hello")
+    for _ in range(2):
+        heard, spoken = mock_voice_service.transcribe(audio), mock_voice_service.synthesize(speech)
+        assert (heard.status, heard.transcript) == ("disabled", "")
+        assert (spoken.status, spoken.audio_base64) == ("disabled", None)
+        mock_voice_service.update_privacy(VoicePrivacyRequest(action="enable"))
+        assert mock_voice_service.transcribe(audio).status == "ok"
+        assert mock_voice_service.synthesize(speech).status == "ok"
+        mock_voice_service.update_privacy(VoicePrivacyRequest(action="disable"))
+
+
 def test_emergency_playback_stop(mock_voice_service):
     """Playback stop action interrupts audio immediately."""
     mock_voice_service.update_privacy(VoicePrivacyRequest(action="enable"))
@@ -102,6 +116,7 @@ def test_stt_unsupported_format(mock_voice_service):
 
 def test_stt_malformed_base64(mock_voice_service):
     """Corrupted base64 payload returns transcription_error without throwing exception."""
+    mock_voice_service.update_privacy(VoicePrivacyRequest(action="enable"))
     req = STTTranscriptionRequest(audio_base64="not-valid-base64!@#$", audio_format="wav")
     res = mock_voice_service.transcribe(req)
 
@@ -110,6 +125,7 @@ def test_stt_malformed_base64(mock_voice_service):
 
 def test_stt_model_unavailable(mock_voice_service):
     """When offline STT engine is missing, returns model_not_installed."""
+    mock_voice_service.update_privacy(VoicePrivacyRequest(action="enable"))
     mock_voice_service.stt_provider.set_available(False)
     audio_b64 = base64.b64encode(DUMMY_WAV_HEADER).decode("ascii")
 

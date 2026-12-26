@@ -45,7 +45,7 @@ The backend loads `.env` on startup. Variables already set in the environment wi
 
 | Variable | Effect |
 |---|---|
-| `FIRMS_MAP_KEY` | Enables the active-fires layer (free NASA key) |
+| `FIRMS_MAP_KEY` | Enables the backend's `/world/fires` feed (free NASA key), which no screen or tool uses yet. Earth's fires layer takes its key in POWER UP |
 | `OSM_CONTACT_EMAIL` | Identifies you to Nominatim, as its usage policy asks |
 | `LOCATION_PROVIDER` | `osm` (default), `google`, or `none` |
 | `FRIDAY_STT_PROVIDER` | Backend default engine: `windows_sapi` (default) or `faster_whisper`. The choice in Settings → Voice overrides it for that browser |
@@ -128,7 +128,7 @@ One contract carries every change the assistant or a panel asks Earth to make. I
 - The model reaches Earth in two ways, both through `ConversationOrchestrator` and the existing `ToolRegistry`: the `control_earth` tool (permission `earth:view`), and records from world tools, which `actions_for_tool_result` maps to actions. At most 12 actions per turn are sent, in `ConversationResponse.earth_actions`. `control_earth` never reports success; its verification says Earth will confirm.
 - The app queues each reply's actions as a batch and sends it to the frame once Earth is ready (`wednesday:actions`). The frame runs them in order and answers `wednesday:action-results` with an ok or error for each one; the answer panel shows those results, not the model's claim.
 - **What happened here?** The frame's dial button starts pick mode (Escape cancels). A click draws a 250 km ring and sends `wednesday:investigate`; the app calls `GET /world/investigate`, which keeps only records whose own coordinates are inside the circle and lists every provider that couldn't be reached. The place name is only looked up when nearby-place search is allowed.
-- **Time.** `GET /world/history` reads USGS FDSN and NASA EONET for up to 92 days, never the future or before 1900. A failed archive goes in `missing`, never in the records as an empty result. Leaving Time mode removes its records from the globe.
+- **Time.** `GET /world/history` reads USGS FDSN and NASA EONET for up to 92 days, never the future or before 1900. A failed archive goes in `missing`, never in the records as an empty result; a result cut off at 5,000 records per provider goes in `truncated`, and the panel says so. Leaving Time mode removes its records from the globe.
 - **Orbit** turns on the satellite and flight layers, follows the ISS by name, and finds aircraft around your last known position, if there is one.
 - **Pulse** (`GET /world/briefing`) lists USGS M4.5+, GDACS and EONET records with source and time. `POST /world/briefing/summary` asks the local model for a summary, with the records wrapped as data, and the panel labels it as the model's reading.
 - Tests: `tests/unit/test_earth_actions.py`, `apps/desktop/test/earthActions.test.mjs`, and the frame's `wednesdayEarth.test.mjs` and `wednesdayRecords.test.mjs`.

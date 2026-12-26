@@ -266,3 +266,30 @@ async def test_history_asks_usgs_for_the_exact_range_and_area():
     assert seen["starttime"] == "2026-10-01"
     assert seen["endtime"] == "2026-10-04", "the end day is included"
     assert seen["maxradiuskm"] == "300" and seen["minmagnitude"] == "4.0"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("extra, cut", [(0, False), (1, True)])
+async def test_a_result_cut_off_at_the_limit_says_so(monkeypatch, extra, cut):
+    monkeypatch.setattr("backend.friday.world.history.MAX_RECORDS", 3)
+
+    def handler(request):
+        assert request.url.params["limit"] == "4"
+        n = 3 + extra
+        if "usgs" in request.url.host:
+            newest = 1790899200000  # 2026-10-02T00:00Z
+            return httpx.Response(200, json={"features": [
+                {"id": str(i), "properties": {"mag": 5, "time": newest - i * 3600000, "title": "Q"},
+                 "geometry": {"coordinates": [0, 0]}} for i in range(n)]})
+        return httpx.Response(200, json={"events": [
+            {"id": str(i), "title": "E", "geometry": [{"date": "2026-10-01", "type": "Point", "coordinates": [0, 0]}]}
+            for i in range(n)]})
+
+    svc = HistoryService(transport=httpx.MockTransport(handler))
+    result = HistoryResult()
+    await svc.earthquakes(date(2026, 10, 1), date(2026, 10, 2), 4.5, result)
+    await svc.events(date(2026, 10, 1), date(2026, 10, 2), result)
+    assert len(result.records) == 6
+    assert {t["provider"] for t in result.truncated} == ({"USGS", "NASA EONET"} if cut else set())
+    if cut:
+        assert "2026-10-01 and earlier is incomplete" in result.truncated[0]["reason"]

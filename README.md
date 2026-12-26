@@ -177,7 +177,7 @@ Copy `.env.example` to `.env`. Values are never logged.
 
 | Variable | Effect |
 |---|---|
-| `FIRMS_MAP_KEY` | Active fires for the assistant's tools (free NASA key) |
+| `FIRMS_MAP_KEY` | Enables the backend's `/world/fires` feed (free NASA key). No screen or assistant tool uses it yet; Earth's fires layer takes its key in **POWER UP** |
 | `OSM_CONTACT_EMAIL` | Identifies you to OpenStreetMap's Nominatim, as its usage policy asks |
 | `FRIDAY_STT_PROVIDER` | `windows_sapi` (default) or `faster_whisper` |
 | `FRIDAY_WHISPER_MODEL` | Folder of a downloaded faster-whisper model |

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { EarthRecord, queueEarthActions } from '../../services/earthActions';
+import { EarthRecord, MAX_RECORDS, newestForGlobe, queueEarthActions } from '../../services/earthActions';
 import { recordsByDay } from '../../services/earthMode';
 import './EarthPanels.css';
 
@@ -10,6 +10,7 @@ interface History {
   records: EarthRecord[];
   consulted: { provider: string; count: number }[];
   missing: { provider: string; reason: string }[];
+  truncated: { provider: string; reason: string }[];
   retrieved_at: string;
 }
 
@@ -27,6 +28,25 @@ async function loadHistory(start: string, end: string, minMag: number): Promise<
 }
 
 const count = (records: EarthRecord[], category: string) => records.filter((r) => r.category === category).length;
+
+/** Says when a period is incomplete, or when the globe can't draw everything that was counted. */
+const LimitNotice: React.FC<{ history: History; shown: number }> = ({ history, shown }) => (
+  <>
+    {history.truncated.map((t) => (
+      <div key={t.provider} className="notice notice--warn" role="status">
+        <Icon name="alert" size={14} />
+        <div>
+          {t.provider}: {t.reason}
+        </div>
+      </div>
+    ))}
+    {shown > MAX_RECORDS && (
+      <p className="small muted" role="status">
+        The globe draws the newest {MAX_RECORDS} of these {shown.toLocaleString()} records. The counts include all of them.
+      </p>
+    )}
+  </>
+);
 
 /**
  * The Time Machine: real archived records, stepped through day by day. A day with no
@@ -56,7 +76,7 @@ export const TimeMachine: React.FC = () => {
   // What the globe shows always follows the playhead.
   useEffect(() => {
     if (!history) return;
-    queueEarthActions([{ type: 'show_records', group: 'time', records: visible.slice(0, 500) }], 'Time Machine');
+    queueEarthActions([{ type: 'show_records', group: 'time', records: newestForGlobe(visible) }], 'Time Machine');
   }, [history, visible]);
 
   useEffect(() => {
@@ -110,7 +130,7 @@ export const TimeMachine: React.FC = () => {
     try {
       const h = await loadHistory(compareStart, compareEnd, minMag);
       setCompare(h);
-      queueEarthActions([{ type: 'show_records', group: 'compare', records: h.records.slice(0, 500) }], 'Comparison');
+      queueEarthActions([{ type: 'show_records', group: 'compare', records: newestForGlobe(h.records) }], 'Comparison');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -193,6 +213,7 @@ export const TimeMachine: React.FC = () => {
               <input type="checkbox" checked={cumulative} onChange={(e) => setCumulative(e.target.checked)} /> Build up over time
             </label>
           </div>
+          <LimitNotice history={history} shown={visible.length} />
           <details className="time__sources">
             <summary>
               Sources · {history.records.length} records · retrieved {new Date(history.retrieved_at).toLocaleTimeString()}
@@ -208,7 +229,7 @@ export const TimeMachine: React.FC = () => {
                   {m.provider}: {m.reason}
                 </li>
               ))}
-              <li className="muted">Only records the archives hold are shown. A day with nothing shown had nothing recorded at this threshold.</li>
+              <li className="muted">Only records the archives hold are shown. {history.truncated.length === 0 && 'A day with nothing shown had nothing recorded at this threshold.'}</li>
             </ul>
           </details>
 
@@ -254,6 +275,7 @@ export const TimeMachine: React.FC = () => {
                 </tbody>
               </table>
             )}
+            {compare && <LimitNotice history={compare} shown={compare.records.length} />}
             {compare && <p className="small muted">The comparison period is drawn in blue. Ranges of different lengths aren't directly comparable.</p>}
           </details>
         </>

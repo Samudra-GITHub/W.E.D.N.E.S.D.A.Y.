@@ -90,17 +90,46 @@ export const fetchVoiceConfig = () => request<VoiceConfigResponse>('/voice/confi
 export const updateVoicePrivacy = (action: 'enable' | 'disable' | 'stop_playback') =>
   post<{ status: string; voice_enabled: boolean; current_state: string; details: string }>('/voice/privacy', { action });
 
+const VOICE_ENABLED_KEY = 'friday.voiceEnabled';
+
+/** The user's voice switch, kept in this browser. On unless they turned it off. */
+export function voiceAllowed(): boolean {
+  try {
+    return localStorage.getItem(VOICE_ENABLED_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function rememberVoiceAllowed(allowed: boolean): void {
+  try {
+    localStorage.setItem(VOICE_ENABLED_KEY, allowed ? 'on' : 'off');
+  } catch {
+    /* storage unavailable: the backend still holds the choice until it restarts */
+  }
+}
+
+/** The backend starts with voice off, so enable it on first use, and only if the user's switch is on. */
+async function withVoice<T extends { status: string }>(call: () => Promise<T>): Promise<T> {
+  const first = await call();
+  if (first.status !== 'disabled' || !voiceAllowed()) return first;
+  await updateVoicePrivacy('enable');
+  return call();
+}
+
 /** `engine` names a local recognizer; omit it to use the backend's configured default. */
 export const transcribeAudio = (audioBase64: string, engine?: string | null, audioFormat = 'wav', sampleRateHz = 16000) =>
-  post<STTTranscriptionResponse>('/voice/transcribe', {
-    audio_base64: audioBase64,
-    audio_format: audioFormat,
-    sample_rate_hz: sampleRateHz,
-    engine: engine || undefined,
-  });
+  withVoice(() =>
+    post<STTTranscriptionResponse>('/voice/transcribe', {
+      audio_base64: audioBase64,
+      audio_format: audioFormat,
+      sample_rate_hz: sampleRateHz,
+      engine: engine || undefined,
+    })
+  );
 
 export const synthesizeSpeech = (text: string, voiceName?: string | null) =>
-  post<TTSSynthesisResponse>('/voice/synthesize', { text, voice_name: voiceName || undefined });
+  withVoice(() => post<TTSSynthesisResponse>('/voice/synthesize', { text, voice_name: voiceName || undefined }));
 
 // ---- Memory ------------------------------------------------------------------------
 export const listMemories = (q?: string) =>

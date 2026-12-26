@@ -4,6 +4,8 @@ import test from 'node:test';
 import {
   _resetEarthQueueForTest,
   describeToolCall,
+  MAX_RECORDS,
+  newestForGlobe,
   queueEarthActions,
   recordBatchResults,
   takeWaitingBatches,
@@ -54,4 +56,12 @@ test('the interpreted request comes from the arguments the tools ran with', () =
   );
   assert.equal(describeToolCall('control_earth', { action: 'focus_user' }), 'Earth view · focus user');
   assert.equal(describeToolCall('mystery_tool'), 'mystery tool');
+});
+
+test('the globe gets the newest records when there are more than it can draw', () => {
+  const records = Array.from({ length: MAX_RECORDS + 20 }, (_, i) => i);
+  const drawn = newestForGlobe(records);
+  assert.equal(drawn.length, MAX_RECORDS);
+  assert.equal(drawn.at(-1), MAX_RECORDS + 19, 'the day being played is always drawn');
+  assert.deepEqual(newestForGlobe([1, 2]), [1, 2]);
 });

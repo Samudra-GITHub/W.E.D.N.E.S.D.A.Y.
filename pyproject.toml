@@ -27,7 +27,16 @@ whisper = [
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.24.0",
+    # The Whisper provider's tests run against a fake model but need real arrays.
+    "numpy>=1.26",
 ]
+
+# The repository root also holds apps/ and patches/, so name the Python packages explicitly.
+[tool.setuptools.packages.find]
+include = ["backend*", "schemas*"]
+
+[tool.setuptools.package-data]
+"backend.friday.location" = ["*.ps1"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

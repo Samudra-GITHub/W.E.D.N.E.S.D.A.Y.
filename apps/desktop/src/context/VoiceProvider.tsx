@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PendingTranscript, VoiceConfigResponse, VoiceContextValue } from '../types/voice';
 import { VoiceContext } from './VoiceContext';
-import { fetchVoiceConfig, synthesizeSpeech, transcribeAudio, updateVoicePrivacy } from '../services/voiceApi';
+import { fetchVoiceConfig, rememberVoiceAllowed, synthesizeSpeech, transcribeAudio, updateVoicePrivacy, voiceAllowed } from '../services/voiceApi';
 import { arrayBufferToBase64, encodeClipForRecognition } from '../utils/audioUtils';
 import { describeMicError, listMicrophones, MicRecorder } from '../utils/micRecorder';
 
 const MIN_CLIP_SECONDS = 0.35;
+const VOICE_OFF_MESSAGE = 'Voice is off. Turn it on in Settings → Voice.';
 
 const readPref = (key: string): string | null => {
   try {
@@ -34,6 +35,7 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [pending, setPending] = useState<PendingTranscript | null>(null);
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceEnabled, setVoiceEnabledState] = useState<boolean>(voiceAllowed);
   const [outputEnabled, setOutputEnabledState] = useState<boolean>(() => readPref('voiceOutput') === 'on');
   const [config, setConfig] = useState<VoiceConfigResponse | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
@@ -107,6 +109,10 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const startRecording = useCallback(async () => {
     const rec = recorderRef.current!;
     if (rec.active) return;
+    if (!voiceEnabled) {
+      setVoiceError(VOICE_OFF_MESSAGE);
+      return;
+    }
     stopSpeaking();
     discardPending();
     setVoiceError(null);
@@ -120,7 +126,7 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setVoiceError(describeMicError(err));
       setPhase('idle');
     }
-  }, [selectedMicrophone, stopSpeaking, discardPending, refreshMicrophones]);
+  }, [voiceEnabled, selectedMicrophone, stopSpeaking, discardPending, refreshMicrophones]);
 
   const cancelRecording = useCallback(() => {
     recorderRef.current?.cancel();
@@ -169,7 +175,7 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const speak = useCallback(
     async (text: string) => {
-      if (!text.trim()) return;
+      if (!text.trim() || !voiceEnabled) return;
       stopSpeaking();
       const token = ++speakTokenRef.current;
       try {
@@ -199,7 +205,7 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
     },
-    [selectedVoice, stopSpeaking]
+    [voiceEnabled, selectedVoice, stopSpeaking]
   );
 
   const stopAll = useCallback(() => {
@@ -208,6 +214,18 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     stopSpeaking();
     setPhase('idle');
   }, [stopSpeaking]);
+
+  const setVoiceEnabled = useCallback(
+    (enabled: boolean) => {
+      setVoiceEnabledState(enabled);
+      rememberVoiceAllowed(enabled);
+      setVoiceError(null);
+      if (!enabled) stopAll();
+      // If the backend is down it starts with voice off anyway, and is enabled again on first use.
+      updateVoicePrivacy(enabled ? 'enable' : 'disable').catch(() => {});
+    },
+    [stopAll]
+  );
 
   useEffect(
     () => () => {
@@ -222,6 +240,8 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       phase,
       voiceError,
       clearVoiceError: () => setVoiceError(null),
+      voiceEnabled,
+      setVoiceEnabled,
       isRecording: phase === 'listening',
       recordingStartedAt,
       startRecording,
@@ -253,7 +273,7 @@ export const VoiceProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       stopAll,
     }),
     [
-      phase, voiceError, recordingStartedAt, startRecording, stopRecording, cancelRecording, pending, setPendingText,
+      phase, voiceError, voiceEnabled, setVoiceEnabled, recordingStartedAt, startRecording, stopRecording, cancelRecording, pending, setPendingText,
       discardPending, playPendingAudio, outputEnabled, setOutputEnabled, isSpeaking, speak,
       stopSpeaking, config, configError, refreshConfig, selectedVoice, setSelectedVoice,
       selectedEngine, setSelectedEngine, microphones, selectedMicrophone, setSelectedMicrophone, refreshMicrophones, stopAll,

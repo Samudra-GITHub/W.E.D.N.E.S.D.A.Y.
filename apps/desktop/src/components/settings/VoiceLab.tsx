@@ -154,7 +154,7 @@ const EngineColumn: React.FC<{ engine: string; run?: EngineResult; running: bool
 );
 
 export const VoiceLab: React.FC = () => {
-  const { selectedMicrophone, stopAll, sttEngines, selectedEngine, setSelectedEngine, config } = useVoice();
+  const { selectedMicrophone, stopAll, sttEngines, selectedEngine, setSelectedEngine, config, voiceEnabled } = useVoice();
   const recorder = useMemo(() => new MicRecorder(), []);
   const { index, trials, working } = useSyncExternalStore(subscribeLab, getLab, getLab);
   const [recording, setRecording] = useState(false);
@@ -169,6 +169,12 @@ export const VoiceLab: React.FC = () => {
   }, []);
 
   useEffect(() => () => recorder.cancel(), [recorder]);
+
+  useEffect(() => {
+    if (voiceEnabled) return;
+    recorder.cancel();
+    setRecording(false);
+  }, [voiceEnabled, recorder]);
 
   const clearAll = () => {
     Object.values(labState.trials).forEach((t) => URL.revokeObjectURL(t.capture.url));
@@ -360,7 +366,7 @@ export const VoiceLab: React.FC = () => {
               <Icon name="stop" size={13} strokeWidth={2.2} /> Stop recording
             </button>
           ) : (
-            <button type="button" className="btn" onClick={start} disabled={working || embeddedBlocked}>
+            <button type="button" className="btn" onClick={start} disabled={working || embeddedBlocked || !voiceEnabled}>
               <Icon name="mic" size={15} /> {trial ? 'Record again' : 'Record'}
             </button>
           )}
@@ -369,7 +375,7 @@ export const VoiceLab: React.FC = () => {
               <button type="button" className="btn" onClick={() => new Audio(trial.capture.url).play()}>
                 <Icon name="play" size={13} /> Listen
               </button>
-              <button type="button" className="btn btn--primary" onClick={submit} disabled={working}>
+              <button type="button" className="btn btn--primary" onClick={submit} disabled={working || !voiceEnabled}>
                 {working ? <span className="spinner" /> : <Icon name="wave" size={14} />}{' '}
                 {engines.length > 1 ? `Transcribe with ${engines.length} engines` : 'Transcribe locally'}
               </button>
@@ -382,6 +388,12 @@ export const VoiceLab: React.FC = () => {
           </label>
         </div>
 
+        {!voiceEnabled && (
+          <div className="notice notice--warn" role="status">
+            <Icon name="micOff" size={15} />
+            <div>Voice is off. Turn it on under Voice, above, to record.</div>
+          </div>
+        )}
         {embeddedBlocked && (
           <div className="notice notice--warn" role="status">
             <Icon name="mic" size={15} />

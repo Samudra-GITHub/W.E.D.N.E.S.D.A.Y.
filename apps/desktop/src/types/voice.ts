@@ -92,7 +92,7 @@ export interface ChatMessageItem {
 }
 
 export interface STTTranscriptionResponse {
-  status: 'ok' | 'empty_transcript' | 'model_not_installed' | 'transcription_error' | 'format_unsupported';
+  status: 'ok' | 'empty_transcript' | 'model_not_installed' | 'transcription_error' | 'format_unsupported' | 'disabled';
   transcript: string;
   duration_seconds?: number | null;
   detected_sample_rate?: number | null;
@@ -144,6 +144,10 @@ export interface VoiceContextValue {
   /** Microphone, recognizer, or playback error to show the user. */
   voiceError: string | null;
   clearVoiceError: () => void;
+
+  /** The user's master switch. While off, the backend refuses to transcribe or speak. */
+  voiceEnabled: boolean;
+  setVoiceEnabled: (enabled: boolean) => void;
 
   // Push-to-talk
   isRecording: boolean;
@@ -200,7 +204,7 @@ export interface SessionEvent {
 export interface AuditEvent {
   seq: number;
   at_utc: string;
-  kind: 'decision' | 'consent' | 'memory';
+  kind: 'decision' | 'consent' | 'memory' | 'approval' | 'execution';
   tool: string;
   outcome: string;
   reason: string;

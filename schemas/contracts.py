@@ -627,7 +627,7 @@ class STTTranscriptionRequest(BaseModel):
 
 class STTTranscriptionResponse(BaseModel):
     """Result of offline local speech recognition."""
-    status: str = Field(..., description="Status: 'ok', 'empty_transcript', 'model_not_installed', 'transcription_error', or 'format_unsupported'")
+    status: str = Field(..., description="Status: 'ok', 'empty_transcript', 'model_not_installed', 'transcription_error', 'format_unsupported', or 'disabled'")
     transcript: str = Field(default="", description="Transcribed user utterance")
     duration_seconds: Optional[float] = Field(default=None, description="Audio duration in seconds")
     details: Optional[str] = Field(default=None, description="Diagnostic commentary")

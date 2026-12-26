@@ -129,7 +129,7 @@ class NamedEngine(BaseSTTProvider):
 
 @pytest.fixture
 def engines():
-    svc = VoiceService(settings=SimpleNamespace(voice_enabled=False, stt_provider="windows_sapi"))
+    svc = VoiceService(settings=SimpleNamespace(voice_enabled=True, stt_provider="windows_sapi"))
     sapi, whisper = NamedEngine("windows_sapi"), NamedEngine("faster_whisper")
     svc.stt_engines = {"windows_sapi": sapi, "faster_whisper": whisper}
     svc.stt_provider = sapi

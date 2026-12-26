@@ -67,7 +67,7 @@ Phase 4 (Conversational Intelligence & Safe Tool Orchestration) and Phase 5 (Loc
 
 ## 3. Privacy Controls & Push-to-Talk Lifecycle
 
-1. **Off by Default**: Microphone capture is strictly dormant on application startup.
+1. **Off by Default**: Microphone capture is strictly dormant on application startup. The backend also starts with voice off and refuses to transcribe or speak until the app enables it. Settings → Voice → **Voice** is the user's switch: while it is off, the app never enables the backend.
 2. **Explicit Activation Only**:
    - Audio capture begins only when the user holds or clicks the Push-to-Talk button.
    - Releasing or clicking finishes recording and immediately closes all media tracks (`stream.getTracks().forEach(t => t.stop())`).

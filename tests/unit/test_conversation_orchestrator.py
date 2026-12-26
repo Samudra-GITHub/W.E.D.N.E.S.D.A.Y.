@@ -20,6 +20,9 @@ import inspect
 import pytest
 from pathlib import Path
 from schemas.contracts import (
+    DisasterRecord,
+    NaturalEventRecord,
+    WeatherConditionRecord,
     ConversationRequest,
     PermissionType,
     SessionPolicy,
@@ -407,3 +410,29 @@ async def test_progress_is_cleared_even_when_the_turn_fails(base_environment):
     await orchestrator.execute_turn(ConversationRequest(message="Hi", request_id="req-2"))
     assert orchestrator.progress("req-2") == {"phase": "idle", "tool": None}
 
+
+def test_source_labels_come_from_the_fields_the_tools_return(base_environment):
+    """Built from the real contracts, so a renamed field breaks this test instead of the label."""
+    registry, broker = base_environment
+    orchestrator = ConversationOrchestrator(model_adapter=MockAdapter(responses=[]), registry=registry, broker=broker)
+    weather = WeatherConditionRecord(
+        latitude=26.72, longitude=88.43, location_name="Siliguri", temperature_c=21.0, feels_like_c=21.0,
+        condition="Clear sky", weather_code=0, humidity_percent=50, wind_speed_kmh=5, wind_direction_deg=0,
+        precipitation_mm=0, source_time_utc="2026-10-01T00:00",
+    ).model_dump()
+    event = dict(category="wildfires", category_title="Wildfires", latitude=0, longitude=0, timestamp_utc="2026-10-01")
+    linked = NaturalEventRecord(id="E1", title="Fire", source_url="https://example.org/fire", **event).model_dump()
+    unlinked = NaturalEventRecord(id="E2", title="Fire 2", **event).model_dump()
+    alert = DisasterRecord(
+        id="D1", title="Cyclone Test", event_type="TC", alert_level="Orange", latitude=0, longitude=0,
+        timestamp_utc="2026-10-01",
+    ).model_dump()
+
+    sources = orchestrator._extract_sources_from_output
+    assert sources("get_weather", {"weather": weather})[0].title == (
+        "Open-Meteo Weather: Clear sky 21.0°C Siliguri (26.72°, 88.43°)"
+    )
+    assert [s.url for s in sources("get_natural_events", {"events": [linked, unlinked]})] == [
+        "https://example.org/fire", "https://eonet.gsfc.nasa.gov/",
+    ]
+    assert sources("get_disaster_alerts", {"disasters": [alert]})[0].title == "GDACS Orange Alert: Cyclone Test"

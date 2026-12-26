@@ -18,6 +18,7 @@ interface Investigation {
   weather: { condition?: string; temperature_c?: number; wind_speed_kmh?: number } | null;
   consulted: { provider: string; count: number }[];
   missing: { provider: string; reason: string }[];
+  truncated: { provider: string; reason: string }[];
   retrieved_at: string;
 }
 
@@ -116,11 +117,17 @@ export const InvestigatePanel: React.FC<{ point: InvestigationPoint; onClose: ()
             <summary>
               Sources · retrieved {ago(data.retrieved_at)}
               {data.missing.length > 0 && ` · ${data.missing.length} missing`}
+              {data.truncated.length > 0 && ' · incomplete'}
             </summary>
             <ul>
               {data.consulted.map((c) => (
                 <li key={c.provider}>
                   {c.provider}: {c.count}
+                </li>
+              ))}
+              {data.truncated.map((t) => (
+                <li key={`cut-${t.provider}`} className="time__missing">
+                  {t.provider}: {t.reason}
                 </li>
               ))}
               {data.missing.map((m) => (

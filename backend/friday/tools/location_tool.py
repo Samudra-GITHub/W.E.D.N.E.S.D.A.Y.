@@ -38,7 +38,7 @@ class GetDeviceLocationTool(BaseTool):
             return {
                 "ok": False,
                 "status": "disabled",
-                "message": "Windows location service is disabled. Tracking consent required.",
+                "message": (fix.details if fix else None) or "Windows location service is disabled. Tracking consent required.",
             }
 
         if fix.status in (FixStatus.DENIED, FixStatus.UNAVAILABLE, FixStatus.ERROR):

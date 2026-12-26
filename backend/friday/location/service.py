@@ -48,13 +48,25 @@ class LocationService:
         return self.state_manager.load_status()
 
     async def poll_once(self) -> DeviceLocationFix:
-        """Acquire a single ad-hoc location fix without continuous background polling."""
+        """Acquire a single ad-hoc location fix without continuous background polling.
+
+        In OFF mode the device is never read, whoever asks.
+        """
+        if self.state_manager.load_status().mode == LocationMode.OFF:
+            return self._off_fix()
         fix = await self.provider.get_current_location()
         status = self.state_manager.load_status()
+        if status.mode == LocationMode.OFF:
+            # Turned off while the reading was in progress: discard it.
+            return self._off_fix()
         status.latest_fix = fix
         status.details = "One-time ad-hoc fix acquired"
         self.state_manager.save_status(status)
         return fix
+
+    @staticmethod
+    def _off_fix() -> DeviceLocationFix:
+        return DeviceLocationFix(status=FixStatus.DISABLED, details="Location is off, so the device was not read")
 
     def enable_tracking(self, interval_s: Optional[int] = None) -> LocationServiceStatus:
         """Enable continuous background location tracking after explicit user consent."""

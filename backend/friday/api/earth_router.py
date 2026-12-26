@@ -69,6 +69,7 @@ async def world_history(
         "records": result.records,
         "consulted": result.consulted,
         "missing": result.missing,
+        "truncated": result.truncated,
         "retrieved_at": _now(),
         "note": "Days with no records are empty in the archive; nothing is filled in.",
     }
@@ -143,6 +144,7 @@ async def investigate(
         "weather": weather,
         "consulted": result.consulted,
         "missing": result.missing,
+        "truncated": result.truncated,
         "retrieved_at": _now(),
         "note": "Only records whose own coordinates fall inside the circle are listed.",
     }

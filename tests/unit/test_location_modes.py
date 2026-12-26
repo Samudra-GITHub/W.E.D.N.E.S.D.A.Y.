@@ -8,7 +8,8 @@ import pytest
 from backend.friday.location.daemon import distance_meters, next_poll_seconds
 from backend.friday.location.service import LocationService
 from backend.friday.location.state import LocationStateManager
-from schemas.contracts import DeviceLocationFix, FixStatus, LocationMode
+from backend.friday.tools.places_tool import ReverseGeocodeTool, SearchNearbyPlacesTool
+from schemas.contracts import DeviceLocationFix, FixStatus, LocationMode, NearbySearchResponse, ReverseGeocodeResponse
 
 
 def fix(lat=22.5, lon=88.3):
@@ -123,3 +124,56 @@ def test_polling_backs_off_only_while_still_and_never_past_freshness():
     assert next_poll_seconds(30, fix(), fix(), 180) == 90
     assert next_poll_seconds(60, fix(22.5), fix(22.6), 180) == 60
     assert next_poll_seconds(600, fix(), fix(), 180) == 600
+
+
+class CountingProvider:
+    def __init__(self, during=None):
+        self.reads, self.during = 0, during
+
+    async def get_current_location(self):
+        self.reads += 1
+        if self.during:
+            self.during()
+        return fix()
+
+
+@pytest.mark.asyncio
+async def test_off_never_reads_the_device_whoever_asks(service):
+    service.provider = CountingProvider()
+    service.set_mode(LocationMode.OFF)
+    result = await service.poll_once()
+    assert service.provider.reads == 0
+    assert result.status == FixStatus.DISABLED and result.latitude is None
+    assert service.get_status().latest_fix is None
+
+    service.set_mode(LocationMode.ONCE)
+    assert (await service.poll_once()).latitude == 22.5
+
+
+@pytest.mark.asyncio
+async def test_turning_off_during_a_reading_discards_it(service):
+    service.provider = CountingProvider(during=lambda: service.set_mode(LocationMode.OFF))
+    assert (await service.poll_once()).latitude is None
+    status = service.get_status()
+    assert status.mode == LocationMode.OFF and status.latest_fix is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode, expected", [(LocationMode.ONCE, "success"), (LocationMode.OFF, "no_fix")])
+async def test_place_tools_use_the_device_position_only_when_location_is_on(service, mode, expected):
+    class Enricher:
+        provider_name = "fake"
+
+        async def reverse_geocode(self, lat, lng):
+            assert (lat, lng) == (22.5, 88.3)
+            return ReverseGeocodeResponse(status="success", latitude=lat, longitude=lng)
+
+        async def search_nearby(self, **kwargs):
+            assert (kwargs["lat"], kwargs["lng"]) == (22.5, 88.3)
+            return NearbySearchResponse(status="success")
+
+    service.provider = CountingProvider()
+    service.set_mode(mode)
+    for tool in (ReverseGeocodeTool, SearchNearbyPlacesTool):
+        out = await tool(enricher=Enricher(), location_service=service).execute({})
+        assert out["status"] == expected

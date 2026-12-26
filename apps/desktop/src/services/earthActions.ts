@@ -47,7 +47,11 @@ const PRESETS: Preset[] = ['global', 'continent', 'regional', 'local', 'street']
 const LAYERS: EarthLayer[] = ['earthquakes', 'flights', 'satellites', 'military', 'vessels', 'fires', 'cyclones', 'weather'];
 const GROUPS: RecordGroup[] = ['ask', 'time', 'compare', 'investigate', 'pulse'];
 const QUERY = /^[A-Za-z0-9 ()/.-]{1,40}$/;
-const MAX_RECORDS = 500;
+/** The most records Earth draws in one group. */
+export const MAX_RECORDS = 500;
+
+/** The newest records that fit on the globe, from a list sorted oldest first. */
+export const newestForGlobe = <T>(records: T[]): T[] => records.slice(-MAX_RECORDS);
 
 const inRange = (v: unknown, limit: number): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= limit;
 

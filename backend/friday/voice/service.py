@@ -60,7 +60,6 @@ class VoiceService:
 
         # Privacy posture: voice is OFF by default on startup
         self.voice_enabled: bool = getattr(self._settings, "voice_enabled", False)
-        self.voice_output_enabled: bool = True
         self.current_state: VoiceStateEnum = (
             VoiceStateEnum.STANDBY if self.voice_enabled else VoiceStateEnum.DISABLED
         )
@@ -152,6 +151,9 @@ class VoiceService:
         
         Validates payload, enforces privacy, and cleans up temporary resources.
         """
+        if not self.voice_enabled:
+            return STTTranscriptionResponse(status="disabled", details="Voice is turned off")
+
         # Validate base64 audio
         try:
             audio_bytes = base64.b64decode(request.audio_base64)
@@ -191,11 +193,8 @@ class VoiceService:
 
     def synthesize(self, request: TTSSynthesisRequest) -> TTSSynthesisResponse:
         """Synthesize assistant response text into spoken audio offline."""
-        if not self.voice_enabled and not self.voice_output_enabled:
-            return TTSSynthesisResponse(
-                status="disabled",
-                details="Voice output is currently disabled",
-            )
+        if not self.voice_enabled:
+            return TTSSynthesisResponse(status="disabled", details="Voice is turned off")
 
         if not self.tts_provider.is_available():
             return TTSSynthesisResponse(
