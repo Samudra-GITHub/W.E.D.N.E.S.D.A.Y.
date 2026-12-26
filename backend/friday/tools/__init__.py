@@ -5,6 +5,7 @@ from backend.friday.tools.workspace_tool import ListWorkspaceTool
 from backend.friday.tools.location_tool import GetDeviceLocationTool
 from backend.friday.tools.places_tool import ReverseGeocodeTool, SearchNearbyPlacesTool
 from backend.friday.tools.world_tools import (
+    GetActiveFiresTool,
     GetDisasterAlertsTool,
     GetEarthquakesTool,
     GetNaturalEventsTool,
@@ -25,6 +26,7 @@ __all__ = [
     "GetWeatherTool",
     "GetNaturalEventsTool",
     "GetDisasterAlertsTool",
+    "GetActiveFiresTool",
     "GetWorldStatusTool",
     "ToolRegistry",
 ]

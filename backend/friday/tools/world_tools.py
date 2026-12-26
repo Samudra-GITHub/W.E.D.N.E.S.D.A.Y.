@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from schemas.contracts import PermissionType
 from backend.friday.tools.base import BaseTool
+from backend.friday.world.fires import FireProvider
 from backend.friday.world.service import WorldIntelligenceService
 
 logger = logging.getLogger("friday.tools.world")
@@ -246,6 +247,69 @@ class GetDisasterAlertsTool(BaseTool):
         count = raw_output.get("count", 0)
         stale_note = " (cached snapshot)" if raw_output.get("is_stale") else ""
         return True, f"Verified {count} GDACS disaster alerts{stale_note}"
+
+
+class GetActiveFiresTool(BaseTool):
+    """Queries satellite fire detections from the past day from NASA FIRMS."""
+
+    name = "get_active_fires"
+    description = (
+        "Find satellite fire detections from the past 24 hours, strongest first, from NASA FIRMS. "
+        "Give latitude and longitude to search around a place, or neither for the whole world. "
+        "Each record is one heat detection, not one fire: a large fire has many, and some are gas flares "
+        "or volcanoes. total_detections counts everything found, not only the records returned. "
+        "For named wildfires use get_natural_events. Requires world:read permission."
+    )
+    required_permission = PermissionType.WORLD_READ
+    parameters_schema = {
+        "type": "object",
+        "properties": {
+            "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+            "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+            "radius_km": {
+                "type": "integer", "minimum": 1, "maximum": 1000,
+                "description": "Search radius around the point. Defaults to 250.",
+            },
+            "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "Defaults to 10"},
+        },
+        "additionalProperties": False,
+    }
+
+    def __init__(self, provider: Optional[FireProvider] = None) -> None:
+        self.provider = provider or FireProvider()
+
+    async def execute(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        lat, lng = arguments.get("latitude"), arguments.get("longitude")
+        if (lat is None) != (lng is None) or (lat is None and "radius_km" in arguments):
+            # Never answer about the whole world when a place was meant.
+            return {
+                "ok": False,
+                "status": "invalid_arguments",
+                "details": "Searching around a place needs both latitude and longitude.",
+            }
+        near = None if lat is None else (float(lat), float(lng), float(arguments.get("radius_km", 250)))
+        res = await self.provider.get_fires(limit=min(int(arguments.get("limit", 10)), 25), near=near)
+        return {
+            "ok": res.status.value in ("ok", "stale", "empty"),
+            "status": res.status.value,
+            "area": f"within {near[2]:.0f} km of {near[0]:.2f}, {near[1]:.2f}" if near else "worldwide",
+            "total_detections": res.total_detections,
+            "returned": res.count,
+            "fires": [f.model_dump(exclude_none=True) for f in res.fires],
+            "provider": res.provider,
+            "attribution": res.attribution,
+            "retrieved_at": res.retrieved_at,
+            "is_stale": res.is_stale,
+            "details": res.details,
+        }
+
+    async def verify(self, arguments: Dict[str, Any], raw_output: Any) -> Tuple[bool, Optional[str]]:
+        if not isinstance(raw_output, dict):
+            return False, "Output was not a valid dictionary"
+        if not raw_output.get("ok"):
+            return False, f"Fire lookup failed: {raw_output.get('details') or 'Unknown failure'}"
+        stale_note = " (cached snapshot)" if raw_output.get("is_stale") else ""
+        return True, f"Verified {raw_output.get('total_detections', 0)} NASA FIRMS detections {raw_output.get('area')}{stale_note}"
 
 
 class GetWorldStatusTool(BaseTool):

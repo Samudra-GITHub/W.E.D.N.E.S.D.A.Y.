@@ -32,6 +32,7 @@ from backend.friday.tools.media_tool import ControlMediaTool
 from backend.friday.tools.location_tool import GetDeviceLocationTool
 from backend.friday.tools.places_tool import ReverseGeocodeTool, SearchNearbyPlacesTool
 from backend.friday.tools.world_tools import (
+    GetActiveFiresTool,
     GetDisasterAlertsTool,
     GetEarthquakesTool,
     GetNaturalEventsTool,
@@ -40,7 +41,7 @@ from backend.friday.tools.world_tools import (
 )
 from backend.friday.location.service import LocationService
 from backend.friday.api.location_router import router as location_router, location_service
-from backend.friday.api.world_router import router as world_router, world_service
+from backend.friday.api.world_router import fire_provider, router as world_router, world_service
 from backend.friday.conversation.orchestrator import ConversationOrchestrator
 from backend.friday.tools.earth_tools import ControlEarthTool, GetAircraftNearbyTool
 from backend.friday.api import earth_router as earth_module
@@ -69,6 +70,7 @@ tool_registry.register(GetEarthquakesTool(world_service=world_service))
 tool_registry.register(GetWeatherTool(world_service=world_service))
 tool_registry.register(GetNaturalEventsTool(world_service=world_service))
 tool_registry.register(GetDisasterAlertsTool(world_service=world_service))
+tool_registry.register(GetActiveFiresTool(provider=fire_provider))
 tool_registry.register(GetWorldStatusTool(world_service=world_service))
 tool_registry.register(ControlEarthTool())
 tool_registry.register(GetAircraftNearbyTool())

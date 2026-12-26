@@ -55,6 +55,7 @@ test('the interpreted request comes from the arguments the tools ran with', () =
     'Aircraft nearby · near 20.6, 79.0 · within 200 nm'
   );
   assert.equal(describeToolCall('control_earth', { action: 'focus_user' }), 'Earth view · focus user');
+  assert.equal(describeToolCall('get_active_fires', { latitude: 38, longitude: 23.7, radius_km: 300 }), 'Active fires · near 38.0, 23.7 · within 300 km');
   assert.equal(describeToolCall('mystery_tool'), 'mystery tool');
 });
 

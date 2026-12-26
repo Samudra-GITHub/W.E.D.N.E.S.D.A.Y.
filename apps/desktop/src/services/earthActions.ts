@@ -127,6 +127,7 @@ const TOOL_WORDS: Record<string, string> = {
   get_weather: 'Weather',
   get_natural_events: 'Natural events',
   get_disaster_alerts: 'Disaster alerts',
+  get_active_fires: 'Active fires',
   get_aircraft_nearby: 'Aircraft nearby',
   get_world_status: 'Provider status',
   get_device_location: 'Your location',
@@ -144,6 +145,7 @@ export function describeToolCall(name: string, args: Record<string, unknown> = {
     parts.push(`near ${args.latitude.toFixed(1)}, ${args.longitude.toFixed(1)}`);
   }
   if (typeof args.radius_nm === 'number') parts.push(`within ${args.radius_nm} nm`);
+  if (typeof args.radius_km === 'number') parts.push(`within ${args.radius_km} km`);
   if (typeof args.alert_level === 'string') parts.push(`${args.alert_level} alerts`);
   if (name === 'control_earth' && typeof args.action === 'string') parts.push(args.action.replace(/_/g, ' '));
   return parts.join(' · ');

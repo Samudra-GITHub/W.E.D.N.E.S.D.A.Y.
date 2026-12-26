@@ -67,7 +67,7 @@ async def diagnostics() -> Dict[str, Any]:
     if settings.location_provider == "osm" and not settings.osm_contact_email:
         warnings.append({"level": "info", "message": "OSM_CONTACT_EMAIL is not set. Nominatim's usage policy asks clients to identify a contact."})
     if not settings.firms_map_key:
-        warnings.append({"level": "info", "message": "FIRMS_MAP_KEY is not set, so the backend's /world/fires feed is disabled. Earth's own fires layer uses the key entered in POWER UP."})
+        warnings.append({"level": "info", "message": "FIRMS_MAP_KEY is not set, so the assistant can't look up active fires. Earth's own fires layer uses the key entered in POWER UP."})
     if settings.location_provider == "google" and not settings.google_maps_api_key:
         warnings.append({"level": "warning", "message": "LOCATION_PROVIDER=google but GOOGLE_MAPS_API_KEY is not set."})
 

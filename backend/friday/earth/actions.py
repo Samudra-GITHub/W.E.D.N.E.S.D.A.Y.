@@ -143,6 +143,14 @@ def _records_from_output(tool_name: str, output: Dict[str, Any]) -> List[Dict[st
                 longitude=d.get("longitude"), title=d.get("title") or "Disaster alert",
                 time_utc=d.get("timestamp_utc"), source="GDACS", url=d.get("url"),
             ))
+    elif tool_name == "get_active_fires":
+        for f in output.get("fires", []):
+            power = f" · {f['frp_mw']:g} MW" if f.get("frp_mw") is not None else ""
+            out.append(_record(
+                id=f"firms:{f.get('satellite')}:{f.get('latitude')},{f.get('longitude')}:{f.get('acquired_utc')}",
+                category="event", latitude=f.get("latitude"), longitude=f.get("longitude"),
+                title=f"Fire detection{power}", time_utc=f.get("acquired_utc"), source="NASA FIRMS",
+            ))
     elif tool_name == "get_aircraft_nearby":
         for f in output.get("flights", []):
             label = (f.get("callsign") or f.get("registration") or f.get("hex") or "").strip()
@@ -180,6 +188,8 @@ def actions_for_tool_result(tool_name: str, arguments: Dict[str, Any], output: A
             first = records[0]
             preset = "local" if tool_name == "get_weather" else "regional"
             actions.append({"type": "focus", "latitude": first["latitude"], "longitude": first["longitude"], "preset": preset})
+        elif tool_name == "get_active_fires" and arguments.get("latitude") is not None:
+            actions.append({"type": "focus", "latitude": arguments["latitude"], "longitude": arguments["longitude"], "preset": "regional"})
         elif len(records) == 1:
             actions.append({"type": "select_record", "id": records[0]["id"]})
     valid = []

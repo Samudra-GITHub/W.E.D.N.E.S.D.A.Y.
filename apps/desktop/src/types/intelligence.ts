@@ -412,6 +412,7 @@ export interface FireRecord {
   acquired_utc?: string | null;
   satellite?: string | null;
   daynight?: string | null;
+  distance_km?: number | null;
 }
 
 export interface FiresResponse extends FeedEnvelope {

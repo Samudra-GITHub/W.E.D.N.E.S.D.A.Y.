@@ -282,6 +282,20 @@ class ConversationOrchestrator:
                             )
                         )
 
+            # Fire detections (NASA FIRMS): one source for the set, since detections have no pages of their own
+            elif tool_name == "get_active_fires" and output.get("ok"):
+                total = output.get("total_detections", 0)
+                sources.append(
+                    SourceReference(
+                        title=f"NASA FIRMS: {total:,} fire detection{'' if total == 1 else 's'} {output.get('area', '')}".strip(),
+                        url="https://firms.modaps.eosdis.nasa.gov/map/",
+                        publisher="NASA FIRMS",
+                        retrieved_at_utc=output.get("retrieved_at"),
+                        is_stale=output.get("is_stale", False),
+                        details=output.get("attribution") or "Satellite detections from the past 24 hours",
+                    )
+                )
+
             # 5. Reverse Geocode & Places (OSM / Google Maps)
             elif tool_name in ("reverse_geocode", "search_nearby_places"):
                 if "address" in output and output["address"]:

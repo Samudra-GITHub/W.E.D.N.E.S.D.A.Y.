@@ -45,7 +45,7 @@ The backend loads `.env` on startup. Variables already set in the environment wi
 
 | Variable | Effect |
 |---|---|
-| `FIRMS_MAP_KEY` | Enables the backend's `/world/fires` feed (free NASA key), which no screen or tool uses yet. Earth's fires layer takes its key in POWER UP |
+| `FIRMS_MAP_KEY` | Enables `/world/fires` and the assistant's `get_active_fires` tool (free NASA key). Earth's own fires layer takes its key in POWER UP |
 | `OSM_CONTACT_EMAIL` | Identifies you to Nominatim, as its usage policy asks |
 | `LOCATION_PROVIDER` | `osm` (default), `google`, or `none` |
 | `FRIDAY_STT_PROVIDER` | Backend default engine: `windows_sapi` (default) or `faster_whisper`. The choice in Settings → Voice overrides it for that browser |

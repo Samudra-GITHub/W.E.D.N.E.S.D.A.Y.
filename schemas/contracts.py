@@ -514,6 +514,7 @@ class FireRecord(BaseModel):
     acquired_utc: Optional[str] = None
     satellite: Optional[str] = None
     daynight: Optional[str] = None
+    distance_km: Optional[float] = Field(default=None, description="Distance from the requested point, when one was given")
 
 
 class FiresResponse(_WorldFeedEnvelope):

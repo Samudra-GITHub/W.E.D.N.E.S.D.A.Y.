@@ -10,6 +10,7 @@ from schemas.contracts import (
 from backend.friday.policy.broker import CapabilityBroker
 from backend.friday.tools.registry import ToolRegistry
 from backend.friday.tools.world_tools import (
+    GetActiveFiresTool,
     GetDisasterAlertsTool,
     GetEarthquakesTool,
     GetNaturalEventsTool,
@@ -26,6 +27,7 @@ def build_test_broker(world_read_enabled: bool = True) -> Tuple[CapabilityBroker
     registry.register(GetWeatherTool(world_service=service))
     registry.register(GetNaturalEventsTool(world_service=service))
     registry.register(GetDisasterAlertsTool(world_service=service))
+    registry.register(GetActiveFiresTool())
     registry.register(GetWorldStatusTool(world_service=service))
 
     allowed = {PermissionType.SYSTEM_TIME}
@@ -103,3 +105,15 @@ def test_broker_rejects_invalid_coordinates_and_schema():
     dec_enum = broker.evaluate(p_bad_enum)
     assert dec_enum.allowed is False
     assert "not in allowed enum" in dec_enum.reason
+
+
+def test_broker_governs_active_fires():
+    def ask(broker, **arguments):
+        return broker.evaluate(ToolCallProposal(tool_name="get_active_fires", arguments=arguments)).allowed
+
+    broker, _ = build_test_broker(world_read_enabled=True)
+    assert ask(broker) and ask(broker, latitude=38.0, longitude=23.7, radius_km=300, limit=5)
+    assert not ask(broker, latitude=120.0, longitude=23.7)
+    assert not ask(broker, latitude=38.0, longitude=23.7, radius_km=5000)
+    denied, _ = build_test_broker(world_read_enabled=False)
+    assert not ask(denied)
