@@ -55,7 +55,8 @@ class ListWorkspaceTool(BaseTool):
             raise PermissionError("Subpath must not contain drive specifications or alternate data streams (':').")
 
         # Disallow Windows drive prefixes or leading slashes in subpath
-        subpath_obj = Path(subpath)
+        # Backslashes separate folders on every platform, so '..\' is refused on Linux too.
+        subpath_obj = Path(subpath.replace("\\", "/"))
         if subpath_obj.is_absolute() or subpath_obj.drive or subpath.startswith("/") or subpath.startswith("\\"):
             raise PermissionError("Subpath must be relative to the workspace root, not absolute.")
 
