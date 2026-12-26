@@ -17,13 +17,13 @@ const CONSENTS: { key: ConsentKey; title: string; body: string; icon: IconName }
   {
     key: 'media_control',
     title: 'Media keys',
-    body: 'Lets the assistant press play/pause, next, and previous. Windows doesn’t report playback state back, so these actions are always marked unverified.',
+    body: 'Lets the assistant press play/pause, next, and previous. On Linux the player confirms the change; Windows can’t, so there it’s marked unverified.',
     icon: 'play',
   },
   {
     key: 'location_read',
     title: 'Read device location',
-    body: 'Lets the assistant read your latest position from Windows. How often it’s read is set in Settings → Location.',
+    body: 'Lets the assistant read your latest position from this computer (Windows only for now). How often it’s read is set in Settings → Location.',
     icon: 'locate',
   },
   {

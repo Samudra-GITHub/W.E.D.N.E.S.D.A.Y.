@@ -55,6 +55,8 @@
 .ask__sources ul { list-style: none; display: grid; gap: 4px; margin-top: var(--sp-2); font-size: var(--fs-12); }
 .ask__sources a { color: var(--accent); }
 
+/* Half-width window: clear of Earth's voice provider menu, which sits higher there. */
+@media (min-width: 721px) and (max-width: 899px) { .ask { bottom: 220px; } }
 @media (max-width: 720px) {
   .ask { bottom: calc(env(safe-area-inset-bottom, 0px) + 236px); width: calc(100% - 20px); }
   .ask__panel { max-height: 42vh; }

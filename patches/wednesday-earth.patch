@@ -8282,10 +8282,10 @@ index b2c052e..2bd3b8d 100644
  .rail-card-labels {
 diff --git a/src/ui/styles/wednesday.css b/src/ui/styles/wednesday.css
 new file mode 100644
-index 0000000..49e7081
+index 0000000..4defd65
 --- /dev/null
 +++ b/src/ui/styles/wednesday.css
-@@ -0,0 +1,455 @@
+@@ -0,0 +1,504 @@
 +/*
 + * W.E.D.N.E.S.D.A.Y. Earth: the planet is the interface. The desktop shell supplies
 + * the brand and status bar over the top 56px, so nothing here repeats them.
@@ -8469,6 +8469,21 @@ index 0000000..49e7081
 +  transform: translateX(-50%);
 +  display: flex;
 +  gap: 6px;
++}
++/* The voice provider menu sits in the middle of this row, so the actions go either side of it. */
++@media (min-width: 900px) and (min-height: 560px) {
++  body:not(.mobile-shell) .earth-dial__actions {
++    display: grid;
++    width: 640px;
++    grid-template-columns: 1fr auto 160px calc(50% - 86px);
++  }
++  body:not(.mobile-shell) .earth-dial__action:first-child {
++    justify-self: end;
++  }
++  body:not(.mobile-shell) .earth-dial__action:last-child {
++    grid-column: 4;
++    justify-self: start;
++  }
 +}
 +.earth-dial__action {
 +  height: 30px;
@@ -8694,6 +8709,18 @@ index 0000000..49e7081
 +  }
 +}
 +
++/* ── Half-width window: the Ask box fills the bottom, so the camera goes up top ── */
++@media (max-width: 899px) and (min-height: 560px) {
++  body.ui-embed-full:not(.mobile-shell) .earth-dial__stops {
++    top: 112px;
++    bottom: auto;
++  }
++  body.ui-embed-full:not(.mobile-shell) .earth-dial__actions {
++    top: 148px;
++    bottom: auto;
++  }
++}
++
 +/* ── Phone: the bottom belongs to voice and the tab bars, so the camera goes up top ── */
 +body.mobile-shell .earth-dial__stops {
 +  top: 62px;
@@ -8708,12 +8735,23 @@ index 0000000..49e7081
 +  top: 104px;
 +  bottom: auto;
 +  left: 12px;
++  right: 64px;
 +  transform: none;
++  flex-wrap: wrap;
 +}
 +/* The provider is chosen on a wider screen; on a phone the picker covers the planet. */
 +/* Hover and focus reveal it with an ID-and-pseudo-class selector, so this must win outright. */
 +body.mobile-shell #gev-voice-control #gev-voice-provider-field {
 +  display: none !important;
++}
++/* With no provider menu to sit beside, the gear goes back inside the voice card. */
++body.mobile-shell
++  #command-dock
++  #gev-voice-control[data-provider-choice]
++  .gev-voice-settings-button {
++  top: 4px;
++  right: 4px;
++  bottom: auto;
 +}
 +body.mobile-shell .earth-dial__stop {
 +  padding: 4px 7px;
@@ -8740,6 +8778,17 @@ index 0000000..49e7081
 +#earth-dial .earth-dial__action[aria-pressed='true'] {
 +  color: #1b1206;
 +  background: #e9b872 !important;
++}
++
++/* The share icon is an emoji, which is an empty box on systems without an emoji font. */
++#share-btn .share-icon {
++  width: 18px;
++  height: 18px;
++  overflow: hidden;
++  color: transparent;
++  background: #eef0f4;
++  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2'/%3E%3C/svg%3E")
++    center / contain no-repeat;
 +}
 diff --git a/src/ui/templates/hud-loading.html b/src/ui/templates/hud-loading.html
 index 1a68a70..51d5051 100644

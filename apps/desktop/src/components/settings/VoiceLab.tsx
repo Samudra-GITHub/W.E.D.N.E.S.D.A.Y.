@@ -324,7 +324,7 @@ export const VoiceLab: React.FC = () => {
 
   const levelWarning = trial
     ? trial.capture.peakDb < -30
-      ? 'Very quiet: peak is below −30 dBFS. Move closer or raise the input level in Windows sound settings.'
+      ? 'Very quiet: peak is below −30 dBFS. Move closer or raise the input level in your system’s sound settings.'
       : trial.capture.clippedPct > 0.5
       ? 'Clipping detected: lower the input level, since distorted audio hurts recognition.'
       : null
