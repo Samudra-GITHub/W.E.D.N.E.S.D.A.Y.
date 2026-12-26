@@ -21,16 +21,27 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
     steps:
-      - uses: actions/checkout@v7
+      # Not actions/checkout: this repository's name ends in a dot, which Windows drops from
+      # folder names, so the runner's default workspace folder doesn't exist there.
+      - name: Fetch the code
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git init -q src
+          git -C src fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git -C src checkout -q FETCH_HEAD
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-          cache: pip
-          cache-dependency-path: pyproject.toml
       # The documented install, so a broken one fails here first.
       - run: python -m pip install -e ".[dev]"
+        working-directory: ${{ runner.temp }}/src
       # The live location test needs a real Windows device. The live Ollama test skips itself.
       - run: python -m pytest -q -rs --ignore=tests/integration/test_real_windows_location.py
+        working-directory: ${{ runner.temp }}/src
 
   desktop:
     name: Desktop (${{ matrix.os }})
@@ -40,17 +51,26 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-    defaults:
-      run:
-        working-directory: apps/desktop
     steps:
-      - uses: actions/checkout@v7
+      # Not actions/checkout: this repository's name ends in a dot, which Windows drops from
+      # folder names, so the runner's default workspace folder doesn't exist there.
+      - name: Fetch the code
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git init -q src
+          git -C src fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git -C src checkout -q FETCH_HEAD
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/desktop/package-lock.json
       - run: npm ci
+        working-directory: ${{ runner.temp }}/src/apps/desktop
       - run: npm test
+        working-directory: ${{ runner.temp }}/src/apps/desktop
       # Type-checks, then builds.
       - run: npm run build
+        working-directory: ${{ runner.temp }}/src/apps/desktop
