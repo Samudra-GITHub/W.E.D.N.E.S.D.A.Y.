@@ -1,0 +1,68 @@
+name: Earth
+
+# Earth is a pinned copy of another project plus patches/wednesday-earth.patch, so only a
+# change to the patch, or to this file, can change the result.
+on:
+  push:
+    paths:
+      - 'patches/**'
+      - '.github/workflows/earth.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # a725178, the commit in the README's setup steps. Change both together.
+  EARTH_COMMIT: a725178e0f9f2748fcf5c6d09f66f74b1626d599
+  PUPPETEER_SKIP_DOWNLOAD: '1'
+
+jobs:
+  earth:
+    name: ${{ matrix.task }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, task: Tests }
+          - { os: ubuntu-latest, task: Build }
+          - { os: windows-latest, task: Build }
+    steps:
+      # Not actions/checkout: see tests.yml. The repository name ends in a dot, which Windows drops.
+      - name: Fetch the code
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git init -q src
+          git -C src fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git -C src checkout -q FETCH_HEAD
+      - name: Fetch Earth and apply the patch
+        shell: bash
+        working-directory: ${{ runner.temp }}/src
+        run: |
+          git init -q apps/gods-eye-view
+          cd apps/gods-eye-view
+          git fetch -q --depth 1 https://github.com/bilawalsidhu/gods-eye-view.git "$EARTH_COMMIT"
+          git checkout -q FETCH_HEAD
+          git apply ../../patches/wednesday-earth.patch
+      # Earth needs Node 24.14 or newer. Its allocation tests are calibrated for this version.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.14.0
+      - run: npm ci
+        working-directory: ${{ runner.temp }}/src/apps/gods-eye-view
+      - if: matrix.task == 'Tests'
+        run: npm test
+        working-directory: ${{ runner.temp }}/src/apps/gods-eye-view
+      - if: matrix.task == 'Build'
+        run: npm run build
+        working-directory: ${{ runner.temp }}/src/apps/gods-eye-view

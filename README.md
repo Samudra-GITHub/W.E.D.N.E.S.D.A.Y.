@@ -137,7 +137,7 @@ While tracking runs, the top bar always shows it, with **Pause** and **Stop** on
 
 ## 🚀 Run it
 
-**You need:** Windows 11, Python 3.12, Node.js 20 or newer, Git, and [Ollama](https://ollama.com/) with `qwen2.5:7b` pulled.
+**You need:** Windows 11, Python 3.12, Node.js 24.14 or newer (24.x or 26.x, which Earth needs), Git, and [Ollama](https://ollama.com/) with `qwen2.5:7b` pulled.
 
 ```powershell
 git clone https://github.com/Samudra-GITHub/W.E.D.N.E.S.D.A.Y..git
