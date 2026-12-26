@@ -1,15 +1,17 @@
-"""Windows Media Control Tool using direct Win32 virtual key dispatch.
+"""Media control: Win32 virtual keys on Windows, MPRIS on Linux.
 
 Strictly avoids arbitrary shell execution. In compliance with security and honesty
 requirements, playback state verification is marked unverified because Windows media
 keys are dispatch-only without active WinRT SMTC session hooks.
 """
 
+import asyncio
 import sys
 import ctypes
 from typing import Any, Dict, Optional, Set, Tuple
 from schemas.contracts import PermissionType
 from backend.friday.tools.base import BaseTool
+from backend.friday.tools.mpris import MprisController
 
 # Win32 Virtual Key Codes for Media
 VK_MEDIA_NEXT_TRACK = 0xB0
@@ -20,7 +22,7 @@ KEYEVENTF_KEYUP = 0x0002
 
 
 class ControlMediaTool(BaseTool):
-    """Tool for controlling media playback on Windows via standard media key codes."""
+    """Controls the active desktop media player."""
     name = "control_media"
     description = (
         "Send a media control command to the active desktop media player. "
@@ -58,6 +60,9 @@ class ControlMediaTool(BaseTool):
         if action not in self.ALLOWED_ACTIONS:
             raise ValueError(f"Unsupported media action '{action}'. Allowed: {sorted(list(self.ALLOWED_ACTIONS))}")
 
+        if sys.platform.startswith("linux"):
+            return await asyncio.to_thread(MprisController().control, action)
+
         # Map actions to Win32 key codes
         if action in ("play", "pause", "play_pause"):
             vk_code = VK_MEDIA_PLAY_PAUSE
@@ -84,6 +89,11 @@ class ControlMediaTool(BaseTool):
         Per the W.E.D.N.E.S.D.A.Y. engineering blueprint, we never claim verified success
         without an independent state check.
         """
+        if isinstance(raw_output, dict) and raw_output.get("transport") == "mpris":
+            player, status = raw_output.get("player"), raw_output.get("playback_status")
+            if raw_output.get("confirmed"):
+                return True, f"{player} confirmed it; it is now {str(status).lower()}"
+            return False, f"Sent to {player}, but it didn't confirm the change; it reports {str(status).lower()}"
         return False, (
             "Windows media playback state cannot be verified without native WinRT SMTC "
             "session hooks; keystroke was dispatched without state confirmation."

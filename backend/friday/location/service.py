@@ -15,7 +15,7 @@ from typing import Optional
 from schemas.contracts import DeviceLocationFix, FixStatus, LocationMode, LocationServiceStatus
 from backend.friday.config import settings
 from backend.friday.location.base import BaseLocationProvider
-from backend.friday.location.windows_provider import WindowsLocationProvider
+from backend.friday.location.unsupported_provider import default_location_provider
 from backend.friday.location.state import LocationStateManager, is_process_alive
 
 logger = logging.getLogger(__name__)
@@ -36,7 +36,7 @@ class LocationService:
         provider: Optional[BaseLocationProvider] = None,
         state_manager: Optional[LocationStateManager] = None,
     ) -> None:
-        self.provider = provider or WindowsLocationProvider()
+        self.provider = provider or default_location_provider()
         self.state_manager = state_manager or LocationStateManager(
             state_file=settings.location_state_file,
             lock_file=settings.location_lock_file,

@@ -24,6 +24,11 @@ dependencies = [
 whisper = [
     "faster-whisper>=1.2,<2",
 ]
+# Everything voice needs on Linux. Piper is GPL-3.0 and runs as a separate process.
+linux = [
+    "faster-whisper>=1.2,<2",
+    "piper-tts>=1.4,<2",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.24.0",

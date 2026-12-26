@@ -78,6 +78,7 @@ Recordings and scores stay in this window's memory when you move between screens
 - The Vite dev server can restart without its `/api` proxy if many files change at once (a branch switch, say). Pulse then shows `Unexpected token '<'`. Restart the desktop dev server.
 - Dark theme only. The light-theme tokens exist as names, but no light palette was shipped.
 - Earth's keyless map is flat Esri satellite imagery. Photorealistic 3D needs a Cesium ion or Google key, and ships, active fires, and live traffic need their own keys.
+- Linux: voice uses Whisper and Piper (`voice/piper_speech.py`), and media uses MPRIS (`tools/mpris.py`), which can confirm the result. There is no location provider, so `location/unsupported_provider.py` says so.
 - Approve-path media keys were verified with a fake tool, not by pressing a real key.
 
 ## Naming

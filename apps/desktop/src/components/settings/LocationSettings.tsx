@@ -60,7 +60,7 @@ export const LocationSettings: React.FC = () => {
           <dd>{view.label}</dd>
         </div>
         <div>
-          <dt>Windows permission</dt>
+          <dt>System permission</dt>
           <dd>{permissionLabel(status)}</dd>
         </div>
         <div>

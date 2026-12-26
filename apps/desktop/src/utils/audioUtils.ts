@@ -301,6 +301,7 @@ export function encodeClipForRecognition(samples: Float32Array, sampleRate: numb
 const ENGINE_LABELS: Record<string, string> = {
   windows_sapi: 'Windows Speech',
   faster_whisper: 'Whisper (faster-whisper)',
+  piper: 'Piper',
 };
 
 export const engineLabel = (engine: string): string => ENGINE_LABELS[engine] ?? engine;

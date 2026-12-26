@@ -11,6 +11,7 @@ from typing import Dict, Optional
 
 from backend.friday.config import Settings, get_settings
 from backend.friday.voice.base import BaseSTTProvider, BaseTTSProvider
+from backend.friday.voice.piper_speech import PiperSpeechProvider
 from backend.friday.voice.whisper_provider import FasterWhisperProvider
 from backend.friday.voice.windows_speech import WindowsSpeechProvider
 from schemas.contracts import (
@@ -26,7 +27,7 @@ from schemas.contracts import (
 
 logger = logging.getLogger(__name__)
 
-# Each recognition/synthesis spawns a PowerShell + SAPI process. Bound concurrency so a
+# Each recognition/synthesis can spawn a process. Bound concurrency so a
 # burst of requests queues instead of saturating the CPU.
 _ENGINE_SLOTS = threading.BoundedSemaphore(2)
 
@@ -44,7 +45,14 @@ class VoiceService:
 
         # Offline providers
         default_provider = WindowsSpeechProvider(self._settings)
-        self.tts_provider: BaseTTSProvider = tts_provider or default_provider
+        tts_engines: Dict[str, BaseTTSProvider] = {
+            "windows_sapi": default_provider,
+            "piper": PiperSpeechProvider(self._settings),
+        }
+        wanted = getattr(self._settings, "tts_provider", "windows_sapi")
+        if tts_provider is None and wanted not in tts_engines:
+            logger.warning("Unknown FRIDAY_TTS_PROVIDER '%s'; using windows_sapi", wanted)
+        self.tts_provider: BaseTTSProvider = tts_provider or tts_engines.get(wanted, default_provider)
         if stt_provider is not None:
             self.stt_engines: Dict[str, BaseSTTProvider] = {stt_provider.name(): stt_provider}
             self.stt_provider: BaseSTTProvider = stt_provider

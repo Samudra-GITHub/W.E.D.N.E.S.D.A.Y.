@@ -101,6 +101,7 @@ test('unknown status claims nothing', () => {
 test('permission reads plainly', () => {
   assert.equal(permissionLabel(status()), 'Allowed');
   assert.equal(permissionLabel(status({ latest_fix: null })), 'Not checked yet');
+  assert.equal(permissionLabel(status({ latest_fix: fix({ status: 'unavailable', provider: 'none', latitude: null, longitude: null }) })), 'Not supported on this system yet');
   assert.equal(permissionLabel(status({ latest_fix: fix({ status: 'denied' }) })), 'Denied in Windows settings');
 });
 

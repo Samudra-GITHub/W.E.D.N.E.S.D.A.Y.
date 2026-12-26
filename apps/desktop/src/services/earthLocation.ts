@@ -99,6 +99,7 @@ export function permissionLabel(status: LocationServiceStatus | null): string {
   if (!fix) return 'Not checked yet';
   if (fix.status === 'denied') return 'Denied in Windows settings';
   if (usableFix(fix)) return 'Allowed';
+  if (fix.provider === 'none') return 'Not supported on this system yet';
   if (fix.status === 'unavailable' || fix.status === 'error') return 'Windows gave no position';
   return 'Not checked yet';
 }

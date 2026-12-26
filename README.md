@@ -127,7 +127,7 @@ While tracking runs, the top bar always shows it, with **Pause** and **Stop** on
 </div>
 
 - **The model is local.** Conversations go to Ollama on your machine. There is no cloud model, and nothing falls back to one when the local model fails.
-- **Speech is local.** Recognition and speech use Windows, or the optional offline Whisper engine. You hold a button to talk. There is no wake word, and nothing is recorded in the background.
+- **Speech is local.** Recognition and speech use Windows, or the offline Whisper and Piper engines. You hold a button to talk. There is no wake word, and nothing is recorded in the background.
 - **Tools are checked.**
   - Every tool call passes through a capability broker that denies by default.
   - Anything with consequences waits for your one-time approval of that exact action.
@@ -137,7 +137,7 @@ While tracking runs, the top bar always shows it, with **Pause** and **Stop** on
 
 ## 🚀 Run it
 
-**You need:** Windows 11, Python 3.12, Node.js 24.14 or newer (24.x or 26.x, which Earth needs), Git, and [Ollama](https://ollama.com/) with `qwen2.5:7b` pulled.
+**You need:** Windows 11 or Linux, Python 3.12 or newer, Node.js 24.14 or newer (24.x or 26.x, which Earth needs), Git, and [Ollama](https://ollama.com/) with `qwen2.5:7b` pulled.
 
 ```powershell
 git clone https://github.com/Samudra-GITHub/W.E.D.N.E.S.D.A.Y..git
@@ -168,6 +168,15 @@ npm --prefix apps/desktop run dev
 
 Then open <http://localhost:5173>. For the microphone, use Chrome or Edge.
 
+**On Linux**, the same steps work with `.venv/bin/` in place of `.venv\Scripts\`, and `PUPPETEER_SKIP_DOWNLOAD=1 npm ...` in place of the `$env:` line. For voice, also run:
+
+```bash
+.venv/bin/pip install -e ".[linux]"
+.venv/bin/python scripts/get_speech_models.py
+```
+
+That adds offline recognition (Whisper) and speech (Piper), about 210 MB of models. Media control works with any player that supports MPRIS, such as Spotify. Reading the computer's location isn't supported on Linux yet.
+
 <details>
 <summary><strong>Optional settings (<code>.env</code> in the project folder)</strong></summary>
 
@@ -179,7 +188,8 @@ Copy `.env.example` to `.env`. Values are never logged.
 |---|---|
 | `FIRMS_MAP_KEY` | Lets the assistant answer questions about active fires ([free NASA key](https://firms.modaps.eosdis.nasa.gov/api/map_key/)). Earth's own fires layer takes its key in **POWER UP** |
 | `OSM_CONTACT_EMAIL` | Identifies you to OpenStreetMap's Nominatim, as its usage policy asks |
-| `FRIDAY_STT_PROVIDER` | `windows_sapi` (default) or `faster_whisper` |
+| `FRIDAY_STT_PROVIDER` | `windows_sapi` (default on Windows) or `faster_whisper` (default elsewhere) |
+| `FRIDAY_TTS_PROVIDER` | `windows_sapi` (default on Windows) or `piper` (default elsewhere) |
 | `FRIDAY_WHISPER_MODEL` | Folder of a downloaded faster-whisper model |
 | `FRIDAY_MODEL_TIMEOUT` | Seconds allowed per model reply (default 300) |
 

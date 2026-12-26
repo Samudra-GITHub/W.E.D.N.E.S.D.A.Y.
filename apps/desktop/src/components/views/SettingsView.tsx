@@ -134,7 +134,7 @@ export const SettingsView: React.FC = () => {
           <Row label="Speak replies aloud" hint="Off by default. Press Esc at any time to stop playback.">
             <button type="button" role="switch" className="switch" aria-checked={voice.voiceEnabled && voice.outputEnabled} disabled={!voice.voiceEnabled} onClick={() => voice.setOutputEnabled(!voice.outputEnabled)} aria-label="Speak replies aloud" />
           </Row>
-          <Row label="Speaking voice" hint="Installed Windows voices.">
+          <Row label="Speaking voice" hint="Voices installed on this computer.">
             <select className="field" value={voice.selectedVoice ?? ''} onChange={(e) => voice.setSelectedVoice(e.target.value || null)} aria-label="Speaking voice" disabled={!voice.voices.length}>
               <option value="">System default</option>
               {voice.voices.map((v) => <option key={v} value={v}>{v}</option>)}
@@ -154,7 +154,7 @@ export const SettingsView: React.FC = () => {
           </Row>
           <Row
             label="Recognition engine"
-            hint={<>Used for push-to-talk. Compare the engines on your own voice in the Voice lab below. Windows language packs: {voice.config?.installed_speech_packs?.length ? voice.config.installed_speech_packs.join('; ') : 'none detected'}</>}
+            hint={<>Used for push-to-talk. Compare the engines on your own voice in the Voice lab below.{!!voice.config?.installed_speech_packs?.length && ` Windows language packs: ${voice.config.installed_speech_packs.join('; ')}.`}</>}
           >
             <select
               className="field"

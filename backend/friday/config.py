@@ -206,10 +206,10 @@ class Settings(BaseModel):
     # Phase 5: Voice Interaction & Privacy Controls (Privacy-first: off by default)
     voice_enabled: bool = False
     stt_provider: str = Field(
-        default_factory=lambda: os.environ.get("FRIDAY_STT_PROVIDER", "windows_sapi").strip().lower()
+        default_factory=lambda: os.environ.get("FRIDAY_STT_PROVIDER", "windows_sapi" if os.name == "nt" else "faster_whisper").strip().lower()
     )
     tts_provider: str = Field(
-        default_factory=lambda: os.environ.get("FRIDAY_TTS_PROVIDER", "windows_sapi").strip().lower()
+        default_factory=lambda: os.environ.get("FRIDAY_TTS_PROVIDER", "windows_sapi" if os.name == "nt" else "piper").strip().lower()
     )
     tts_voice_name: Optional[str] = Field(
         default_factory=lambda: os.environ.get("FRIDAY_TTS_VOICE")
@@ -220,6 +220,11 @@ class Settings(BaseModel):
     whisper_model_path: Path = Field(
         default_factory=lambda: Path(
             os.environ.get("FRIDAY_WHISPER_MODEL", str(Path.home() / ".friday" / "models" / "faster-whisper-base.en"))
+        ).resolve()
+    )
+    piper_voices_path: Path = Field(
+        default_factory=lambda: Path(
+            os.environ.get("FRIDAY_PIPER_VOICES", str(Path.home() / ".friday" / "models" / "piper"))
         ).resolve()
     )
     max_audio_duration_seconds: int = 30
