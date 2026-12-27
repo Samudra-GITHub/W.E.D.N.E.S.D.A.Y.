@@ -119,7 +119,6 @@ class Settings(BaseModel):
     osm_timeout_seconds: float = 12.0
 
     # Phase 3: Real-Time World Intelligence Engine Configuration
-    world_intelligence_enabled: bool = True
     world_read_enabled: bool = True
     world_http_timeout_seconds: float = 12.0
 
@@ -167,7 +166,6 @@ class Settings(BaseModel):
     gdacs_cache_ttl_seconds: int = 900
 
     # Reputable News RSS Allowlist (Stage 8)
-    news_rss_enabled: bool = True
     news_rss_feeds: list[str] = Field(
         default_factory=lambda: [
             "https://feeds.bbci.co.uk/news/world/rss.xml",
@@ -200,7 +198,6 @@ class Settings(BaseModel):
 
     max_turns_per_request: int = 6
     max_tool_calls_per_turn: int = 8
-    conversation_history_limit: int = 12
     max_active_conversations: int = 50
 
     # Phase 5: Voice Interaction & Privacy Controls (Privacy-first: off by default)

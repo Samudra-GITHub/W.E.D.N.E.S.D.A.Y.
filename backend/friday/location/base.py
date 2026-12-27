@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
 from typing import Optional
-from schemas.contracts import DeviceLocationFix, FixStatus
+from schemas.contracts import DeviceLocationFix
 
 
 class BaseLocationProvider(ABC):

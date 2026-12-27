@@ -7,7 +7,7 @@ Exposes local, offline endpoints for Speech-to-Text, Text-to-Speech, and voice p
 Zero cloud network calls.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from backend.friday.voice.service import VoiceService
 from schemas.contracts import (

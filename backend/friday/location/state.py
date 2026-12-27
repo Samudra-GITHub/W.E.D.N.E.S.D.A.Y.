@@ -3,12 +3,11 @@
 import json
 import logging
 import os
-import sys
 from pathlib import Path
 from typing import Optional
 from datetime import datetime, timezone
 
-from schemas.contracts import DeviceLocationFix, FixStatus, LocationMode, LocationServiceStatus
+from schemas.contracts import FixStatus, LocationMode, LocationServiceStatus
 
 logger = logging.getLogger(__name__)
 

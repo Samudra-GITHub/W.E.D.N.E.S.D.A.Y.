@@ -3,7 +3,6 @@
 Manages background worker process lifecycle, user consent, and state synchronization.
 """
 
-import asyncio
 import logging
 import os
 import signal

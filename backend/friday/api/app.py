@@ -20,7 +20,7 @@ from schemas.contracts import (
     ConversationResetRequest,
     ConversationResetResponse,
 )
-from backend.friday.api.voice_router import router as voice_router, set_voice_service, get_voice_service
+from backend.friday.api.voice_router import router as voice_router, get_voice_service
 
 from backend.friday.config import settings
 from backend.friday.models.ollama_adapter import OllamaAdapter
@@ -39,7 +39,6 @@ from backend.friday.tools.world_tools import (
     GetWeatherTool,
     GetWorldStatusTool,
 )
-from backend.friday.location.service import LocationService
 from backend.friday.api.location_router import router as location_router, location_service
 from backend.friday.api.world_router import fire_provider, router as world_router, world_service
 from backend.friday.conversation.orchestrator import ConversationOrchestrator
@@ -47,15 +46,6 @@ from backend.friday.tools.earth_tools import ControlEarthTool, GetAircraftNearby
 from backend.friday.api import earth_router as earth_module
 from backend.friday.api.earth_router import router as earth_router
 from backend.friday.memory import MEMORY_KINDS, MemoryStore
-
-
-class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, description="User input prompt")
-
-
-class ChatResponse(BaseModel):
-    response: str
-    model: str
 
 
 # Module-level instances initialized during lifespan

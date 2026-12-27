@@ -41,26 +41,26 @@ Phase 4 (Conversational Intelligence & Safe Tool Orchestration) and Phase 5 (Loc
 
 ### A. Speech-to-Text (STT)
 
-1. **Default Provider**: `windows_sapi` (`Windows.Speech.Recognition`)
+1. **Default on Windows**: `windows_sapi` (`Windows.Speech.Recognition`)
    - **Environment**: Built into Windows 11 out of the box. Zero download or installation required.
    - **Privacy**: Runs 100% offline via local desktop speech recognizers.
    - **Format**: Standard PCM 16-bit 16kHz mono WAV audio.
    - **Audio Bounds**: Duration capped at 30 seconds; payload size capped at 10 MB.
 
-2. **Optional Modular Alternative**: `faster-whisper`
-   - Can be configured via environment: `FRIDAY_STT_PROVIDER=faster_whisper`.
-   - Requires manual model download: `whisper-base.en` or `whisper-small.en`.
+2. **Default on Linux, optional on Windows**: `faster-whisper`
+   - On Windows, can be configured via environment: `FRIDAY_STT_PROVIDER=faster_whisper`.
+   - Requires a one-time model download: `python scripts/get_speech_models.py`.
    - Uses local NVIDIA GPU acceleration (CUDA) or CPU int8 quant.
 
 ### B. Text-to-Speech (TTS)
 
-1. **Default Provider**: `windows_sapi` (`System.Speech.Synthesis`)
+1. **Default on Windows**: `windows_sapi` (`System.Speech.Synthesis`)
    - **Environment**: Native Windows 11 Speech Synthesizer.
    - **Voices**: Installed Windows desktop voices (e.g., `Microsoft David Desktop`, `Microsoft Hazel Desktop`, `Microsoft Zira Desktop`).
    - **Format**: Produces uncompressed PCM 16-bit WAV bytes.
    - **Bounds**: Input text bounded to 2,000 characters; execution timeout 12 seconds.
 
-2. **Optional Modular Alternative**: `piper`
+2. **Default on Linux, optional on Windows**: `piper`
    - Offline neural TTS with fast inference on CPU.
 
 ---
@@ -94,21 +94,21 @@ Phase 4 (Conversational Intelligence & Safe Tool Orchestration) and Phase 5 (Loc
 
 All automated tests are completely deterministic and mocked — no physical microphone, audio speakers, or running Ollama instance are required.
 
+Run these from the repository root. On Windows, use `.venv\Scripts\python` in place of `.venv/bin/python`.
+
 ### Backend Tests
 ```bash
-# Run all Phase 4 & Phase 5 unit and integration tests
-.\.venv\Scripts\pytest.exe -q tests/unit/test_conversation_orchestrator.py tests/unit/test_voice_service.py tests/integration/test_conversation_and_voice_api.py
+# Conversation and voice tests only
+.venv/bin/python -m pytest -q tests/unit/test_conversation_orchestrator.py tests/unit/test_voice_service.py tests/integration/test_conversation_and_voice_api.py
 
-# Run complete backend test suite (147 tests)
-.\.venv\Scripts\pytest.exe -q
+# Complete backend suite, leaving out the two tests that need live Ollama or Windows location
+.venv/bin/python -m pytest -q --ignore=tests/integration/test_ollama_live.py --ignore=tests/integration/test_real_windows_location.py
 ```
 
 ### Frontend Tests
 ```bash
-# Run all desktop tests (37 tests)
-cd apps/desktop
-npm test
+npm --prefix apps/desktop test
 
-# Verify production build
-npm run build
+# Type check and production build
+npm --prefix apps/desktop run build
 ```

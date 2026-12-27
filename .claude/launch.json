@@ -3,6 +3,12 @@
   "configurations": [
     {
       "name": "backend",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["scripts/dev_backend.py", "--port", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "backend-windows",
       "runtimeExecutable": ".venv/Scripts/python.exe",
       "runtimeArgs": ["scripts/dev_backend.py", "--port", "8000"],
       "port": 8000

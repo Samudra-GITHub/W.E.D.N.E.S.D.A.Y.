@@ -34,8 +34,6 @@
 .lab__metrics dd { font-size: var(--fs-13); }
 .lab__wide { grid-column: 1 / -1; }
 
-.lab__result { display: flex; flex-direction: column; gap: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line-1); }
-.lab__scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
 .lab__score { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface-2); }
 .lab__score-value { font-size: var(--fs-20); font-weight: 600; }
 .lab__score-label { font-size: var(--fs-12); font-weight: 600; }
@@ -52,7 +50,6 @@
 @media (max-width: 900px) {
   .lab__phrases { grid-template-columns: 1fr; }
   .lab__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lab__scores { grid-template-columns: 1fr; }
 }
 
 /* Engine comparison: one column per recognizer, same recording */

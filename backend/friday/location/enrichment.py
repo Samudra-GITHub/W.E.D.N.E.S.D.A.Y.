@@ -16,7 +16,6 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 
 from schemas.contracts import (
-    DeviceLocationFix,
     GeocodedAddress,
     NearbySearchResponse,
     PlaceSummary,

@@ -2,49 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeWordErrorRate,
-  computeWordAccuracy,
   calculateAudioMetrics,
   resampleTo16k,
-  normalizeAndFilterAudio,
   floatTo16BitPCM,
 } from '../src/utils/audioUtils.ts';
 
-test('Audio Utilities: Accuracy calculation and signal analysis', async (t) => {
-  const TARGET = 'Hey Wednesday, what time is it?';
-
-  await t.test('100% exact match recognition', () => {
-    const res = computeWordAccuracy('Hey Wednesday what time is it', TARGET);
-    assert.equal(res.matchingWords, 6);
-    assert.equal(res.totalExpected, 6);
-    assert.equal(res.accuracyPercent, 100);
-    assert.equal(res.missingWords.length, 0);
-  });
-
-  await t.test('Case and punctuation normalization', () => {
-    const res = computeWordAccuracy('hey wednesday, what time is it?', TARGET);
-    assert.equal(res.accuracyPercent, 100);
-  });
-
-  await t.test('Partial recognition accuracy', () => {
-    // 4 out of 6 words matched ("friday", "what", "time", "is")
-    const res = computeWordAccuracy('Wednesday what time is now', TARGET);
-    assert.equal(res.matchingWords, 4);
-    assert.equal(res.totalExpected, 6);
-    assert.equal(res.accuracyPercent, 67); // 4 / 6 = 66.67% -> 67%
-    assert.ok(res.missingWords.includes('hey'));
-    assert.ok(res.missingWords.includes('it'));
-  });
-
-  await t.test('0% recognition when empty or completely different', () => {
-    const resEmpty = computeWordAccuracy('', TARGET);
-    assert.equal(resEmpty.matchingWords, 0);
-    assert.equal(resEmpty.accuracyPercent, 0);
-
-    const resUnrelated = computeWordAccuracy('random unrelated noise', TARGET);
-    assert.equal(resUnrelated.matchingWords, 0);
-    assert.equal(resUnrelated.accuracyPercent, 0);
-  });
-
+test('Audio Utilities: signal analysis', async (t) => {
   await t.test('calculateAudioMetrics detects silence and non-silence', () => {
     // 16000 samples of pure zeroes (1 second @ 16kHz)
     const silentBuffer = new Float32Array(16000);

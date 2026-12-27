@@ -36,38 +36,6 @@ export function resampleTo16k(audioData: Float32Array, origSampleRate: number): 
 }
 
 /**
- * Peak volume normalization and silence thresholding.
- * Boosts soft microphone input to optimal recognition range (~0.75-0.85 peak) without clipping.
- */
-export function normalizeAndFilterAudio(samples: Float32Array): Float32Array {
-  if (samples.length === 0) return samples;
-  let maxPeak = 0;
-  let sumSquares = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const abs = Math.abs(samples[i]);
-    if (abs > maxPeak) maxPeak = abs;
-    sumSquares += abs * abs;
-  }
-  const rms = Math.sqrt(sumSquares / samples.length);
-
-  // If pure silence or near-zero noise floor (RMS < 0.003), leave as is
-  if (maxPeak < 0.008 || rms < 0.002) {
-    return samples;
-  }
-
-  // Target peak amplitude 0.80 for high SNR
-  const targetPeak = 0.80;
-  const gain = Math.min(6.0, targetPeak / maxPeak);
-  if (gain <= 1.05 && gain >= 0.95) return samples;
-
-  const normalized = new Float32Array(samples.length);
-  for (let i = 0; i < samples.length; i++) {
-    normalized[i] = Math.max(-1, Math.min(1, samples[i] * gain));
-  }
-  return normalized;
-}
-
-/**
  * Convert Float32Array PCM samples to offline 16-bit mono RIFF WAV buffer.
  */
 export function floatTo16BitPCM(samples: Float32Array, sampleRate: number = 16000): ArrayBuffer {
@@ -156,72 +124,6 @@ export function calculateAudioMetrics(samples: Float32Array, sampleRate: number)
     peakAmplitude: Math.round(maxPeak * 1000) / 1000,
     rmsAmplitude: Math.round(rmsAmplitude * 1000) / 1000,
     silenceRatio: Math.round(silenceRatio * 1000) / 1000,
-  };
-}
-
-export interface WordAccuracyResult {
-  matchingWords: number;
-  totalExpected: number;
-  accuracyPercent: number;
-  expectedTokens: string[];
-  recognizedTokens: string[];
-  matchedWords: string[];
-  missingWords: string[];
-}
-
-/**
- * Compute Word Match Accuracy against an expected test phrase:
- * Formula: (matchingWords / totalExpectedWords) * 100%
- * Tokenizes, strips punctuation, case-normalizes, and aligns word matches.
- */
-export function computeWordAccuracy(recognized: string, expected: string): WordAccuracyResult {
-  const clean = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[^\w\s]/g, '')
-      .split(/\s+/)
-      .filter(Boolean);
-
-  const expectedTokens = clean(expected);
-  const recognizedTokens = clean(recognized);
-
-  if (expectedTokens.length === 0) {
-    return {
-      matchingWords: 0,
-      totalExpected: 0,
-      accuracyPercent: 0,
-      expectedTokens: [],
-      recognizedTokens: [],
-      matchedWords: [],
-      missingWords: [],
-    };
-  }
-
-  const matchedWords: string[] = [];
-  const missingWords: string[] = [];
-  const recPool = [...recognizedTokens];
-
-  for (const expWord of expectedTokens) {
-    const idx = recPool.indexOf(expWord);
-    if (idx !== -1) {
-      matchedWords.push(expWord);
-      recPool.splice(idx, 1);
-    } else {
-      missingWords.push(expWord);
-    }
-  }
-
-  const matchingWords = matchedWords.length;
-  const accuracyPercent = Math.round((matchingWords / expectedTokens.length) * 100);
-
-  return {
-    matchingWords,
-    totalExpected: expectedTokens.length,
-    accuracyPercent,
-    expectedTokens,
-    recognizedTokens,
-    matchedWords,
-    missingWords,
   };
 }
 

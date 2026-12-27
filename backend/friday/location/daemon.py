@@ -10,12 +10,10 @@ import logging
 import math
 import os
 import signal
-import sys
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Optional
 
-from schemas.contracts import DeviceLocationFix, FixStatus, LocationServiceStatus
+from schemas.contracts import DeviceLocationFix, FixStatus
 from backend.friday.config import settings
 from backend.friday.location.base import BaseLocationProvider
 from backend.friday.location.unsupported_provider import default_location_provider

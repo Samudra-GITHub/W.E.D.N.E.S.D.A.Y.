@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional, Tuple
-from schemas.contracts import PermissionType, ToolExecutionResult
+from schemas.contracts import PermissionType
 
 
 class BaseTool(ABC):

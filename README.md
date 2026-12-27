@@ -29,7 +29,7 @@ Local language model · Real public data · Nothing happens without your permiss
 
 ## ✨ What it is
 
-W.E.D.N.E.S.D.A.Y. is a desktop assistant for Windows 11. You talk to it, or type, and it answers with a language model running on your own machine through [Ollama](https://ollama.com/). It can use tools, such as reading the time, listing your workspace, checking earthquakes or the weather, and finding nearby places, but each one is checked by a capability broker, and anything with consequences waits for your approval.
+W.E.D.N.E.S.D.A.Y. is a desktop assistant for Windows 11 and Linux. You talk to it, or type, and it answers with a language model running on your own machine through [Ollama](https://ollama.com/). It can use tools, such as reading the time, listing your workspace, checking earthquakes or the weather, and finding nearby places, but each one is checked by a capability broker, and anything with consequences waits for your approval.
 
 Around it sits **World**: a full 3D globe showing live public data. It opens on the whole planet, lit by the real sun, and moves to wherever you're exploring. You can ask it questions in plain language, step back through the past month, follow what's in orbit, and point at any place to ask what happened there.
 
