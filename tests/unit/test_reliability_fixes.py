@@ -1,6 +1,7 @@
 """Regression tests: .env loading, model timeout reporting, and Stop aborting the model call."""
 
 import asyncio
+import json
 import os
 import time
 
@@ -8,7 +9,7 @@ import httpx
 import pytest
 
 from backend.friday.config import load_dotenv
-from backend.friday.conversation.orchestrator import ConversationOrchestrator
+from backend.friday.conversation.orchestrator import MAX_TOOL_CONTENT_CHARS, ConversationOrchestrator
 from backend.friday.models.base import ModelResponse
 from backend.friday.models.ollama_adapter import ModelTimeoutError, OllamaAdapter
 from backend.friday.policy.broker import CapabilityBroker
@@ -52,6 +53,25 @@ async def test_model_timeout_is_a_timeout_not_an_outage(monkeypatch):
     adapter = OllamaAdapter(base_url="http://127.0.0.1:11434", model_name="m", timeout=7)
     with pytest.raises(ModelTimeoutError, match="7 s"):
         await adapter.chat([ChatMessage(role=ChatRole.USER, content="hi")])
+
+
+@pytest.mark.asyncio
+async def test_the_model_gets_room_for_the_tools_and_a_full_tool_result(monkeypatch):
+    # With Ollama's default context the system instructions were silently cut off.
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return httpx.Response(200, json={"message": {"content": "ok"}})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "backend.friday.models.ollama_adapter.httpx.AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+    )
+    await OllamaAdapter(model_name="m").chat([ChatMessage(role=ChatRole.USER, content="hi")])
+    # About 3,000 tokens of tools, and 12,000 characters of result at about 2.1 characters each.
+    assert seen["options"]["num_ctx"] >= 3000 + MAX_TOOL_CONTENT_CHARS / 2.1 + seen["options"]["num_predict"]
 
 
 class HangingModel:

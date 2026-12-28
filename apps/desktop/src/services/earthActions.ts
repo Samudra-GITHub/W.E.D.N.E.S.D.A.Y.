@@ -6,6 +6,8 @@
  * are only reported as done when Earth sends back what really happened.
  */
 import { useSyncExternalStore } from 'react';
+import { MoonAction, describeMoonAction, isMoonActionType, validateMoonAction } from './moonActions';
+import { Body, noteBody, noteBodyFromActions } from './earthMode';
 
 export type Preset = 'global' | 'continent' | 'regional' | 'local' | 'street';
 export type EarthLayer = 'earthquakes' | 'flights' | 'satellites' | 'military' | 'vessels' | 'fires' | 'cyclones' | 'weather';
@@ -34,7 +36,8 @@ export type EarthAction =
   | { type: 'show_records'; records: EarthRecord[]; group?: RecordGroup; label?: string }
   | { type: 'select_record'; id: string }
   | { type: 'select_aircraft' | 'select_satellite'; query: string }
-  | { type: 'clear_selection' };
+  | { type: 'clear_selection' }
+  | MoonAction;
 
 export interface ActionResult {
   type: string;
@@ -59,6 +62,7 @@ const inRange = (v: unknown, limit: number): v is number => typeof v === 'number
 export function validateEarthAction(raw: unknown): EarthAction | null {
   if (!raw || typeof raw !== 'object') return null;
   const a = raw as Record<string, unknown>;
+  if (isMoonActionType(a.type)) return validateMoonAction(a);
   switch (a.type) {
     case 'set_preset':
       return PRESETS.includes(a.preset as Preset) ? { type: 'set_preset', preset: a.preset as Preset } : null;
@@ -98,6 +102,8 @@ export function validateEarthAction(raw: unknown): EarthAction | null {
 
 /** Plain words for an action, for the "what Earth is doing" list. */
 export function describeAction(a: EarthAction): string {
+  const moon = describeMoonAction(a);
+  if (moon) return moon;
   switch (a.type) {
     case 'set_preset':
       return `Camera to ${a.preset}`;
@@ -119,6 +125,8 @@ export function describeAction(a: EarthAction): string {
       return `Follow satellite ${a.query}`;
     case 'clear_selection':
       return 'Clear the selection';
+    default:
+      return a.type.replace(/_/g, ' ');
   }
 }
 
@@ -132,6 +140,9 @@ const TOOL_WORDS: Record<string, string> = {
   get_world_status: 'Provider status',
   get_device_location: 'Your location',
   control_earth: 'Earth view',
+  control_moon: 'Moon view',
+  get_lunar_sites: 'Lunar sites',
+  get_lunar_spacecraft: 'Lunar spacecraft',
   get_local_time: 'Local time',
 };
 
@@ -147,7 +158,10 @@ export function describeToolCall(name: string, args: Record<string, unknown> = {
   if (typeof args.radius_nm === 'number') parts.push(`within ${args.radius_nm} nm`);
   if (typeof args.radius_km === 'number') parts.push(`within ${args.radius_km} km`);
   if (typeof args.alert_level === 'string') parts.push(`${args.alert_level} alerts`);
-  if (name === 'control_earth' && typeof args.action === 'string') parts.push(args.action.replace(/_/g, ' '));
+  if ((name === 'control_earth' || name === 'control_moon') && typeof args.action === 'string') parts.push(args.action.replace(/_/g, ' '));
+  if (typeof args.agency === 'string') parts.push(args.agency);
+  if (typeof args.name === 'string') parts.push(args.name);
+  if (typeof args.year_from === 'number' || typeof args.year_to === 'number') parts.push(`${args.year_from ?? '…'}–${args.year_to ?? '…'}`);
   return parts.join(' · ');
 }
 
@@ -183,6 +197,8 @@ export function queueEarthActions(rawActions: unknown[], label: string): string 
   batches.push({ id, label, actions, state: actions.length ? 'waiting' : 'done', results: actions.length ? undefined : refused });
   if (batches.length > 40) batches = batches.slice(-40);
   emit();
+  // A request for the Moon, or back to Earth, switches the World screen's mode to match.
+  noteBodyFromActions(actions);
   return id;
 }
 
@@ -193,6 +209,23 @@ export function takeWaitingBatches(): EarthBatch[] {
     emit();
   }
   return waiting;
+}
+
+/** Put the mode back to the body really on screen, unless a newer request is still to run. */
+function settleBody(body: Body): void {
+  if (!batches.some((b) => b.state !== 'done' && b.actions.some((a) => a.type === 'set_body'))) noteBody(body);
+}
+
+/** Earth restarted: what it was sent can't be answered any more, and the new one starts on Earth. */
+export function failSentBatches(): void {
+  if (!batches.some((b) => b.state === 'sent')) return;
+  batches = batches.map((b) =>
+    b.state === 'sent'
+      ? { ...b, state: 'done', results: b.actions.map((a) => ({ type: a.type, ok: false, error: 'Earth restarted before this was done. Ask again.' })) }
+      : b
+  );
+  emit();
+  settleBody('earth');
 }
 
 export function recordBatchResults(id: string, results: unknown): void {
@@ -207,13 +240,14 @@ export function recordBatchResults(id: string, results: unknown): void {
         };
       })
     : [];
-  let changed = false;
-  batches = batches.map((b) => {
-    if (b.id !== id) return b;
-    changed = true;
-    return { ...b, state: 'done', results: list };
-  });
-  if (changed) emit();
+  const batch = batches.find((b) => b.id === id);
+  if (!batch) return;
+  batches = batches.map((b) => (b.id === id ? { ...b, state: 'done', results: list } : b));
+  emit();
+  // The mode changed when the switch was asked for; if the last switch failed, change it back.
+  const last = batch.actions.map((a) => a.type).lastIndexOf('set_body');
+  const asked = batch.actions[last];
+  if (asked?.type === 'set_body' && list[last]?.ok === false) settleBody(asked.body === 'moon' ? 'earth' : 'moon');
 }
 
 export function useEarthBatch(id: string | null | undefined): EarthBatch | undefined {

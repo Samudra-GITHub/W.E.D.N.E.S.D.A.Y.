@@ -43,6 +43,8 @@ from backend.friday.api.location_router import router as location_router, locati
 from backend.friday.api.world_router import fire_provider, router as world_router, world_service
 from backend.friday.conversation.orchestrator import ConversationOrchestrator
 from backend.friday.tools.earth_tools import ControlEarthTool, GetAircraftNearbyTool
+from backend.friday.tools.moon_tools import ControlMoonTool, GetLunarSitesTool, GetLunarSpacecraftTool
+from backend.friday.api.moon_router import router as moon_router, horizons_provider
 from backend.friday.api import earth_router as earth_module
 from backend.friday.api.earth_router import router as earth_router
 from backend.friday.memory import MEMORY_KINDS, MemoryStore
@@ -64,6 +66,9 @@ tool_registry.register(GetActiveFiresTool(provider=fire_provider))
 tool_registry.register(GetWorldStatusTool(world_service=world_service))
 tool_registry.register(ControlEarthTool())
 tool_registry.register(GetAircraftNearbyTool())
+tool_registry.register(GetLunarSitesTool())
+tool_registry.register(GetLunarSpacecraftTool(provider=horizons_provider))
+tool_registry.register(ControlMoonTool())
 
 # Configure initial allowed permissions
 # Earth view requests only change what the local screen shows, so they're always allowed.
@@ -155,6 +160,8 @@ app.include_router(world_router)
 app.include_router(earth_router)
 app.include_router(earth_router, prefix="/api")
 app.include_router(world_router, prefix="/api")
+app.include_router(moon_router)
+app.include_router(moon_router, prefix="/api")
 app.include_router(voice_router)
 app.include_router(voice_router, prefix="/api")
 

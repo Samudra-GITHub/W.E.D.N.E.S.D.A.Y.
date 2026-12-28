@@ -16,12 +16,28 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
+from backend.friday.moon.catalog import load_catalog
+from backend.friday.moon.records import drawable, site_record
+
 Preset = Literal["global", "continent", "regional", "local", "street"]
 Layer = Literal["earthquakes", "flights", "satellites", "military", "vessels", "fires", "cyclones", "weather"]
 RecordCategory = Literal["earthquake", "event", "disaster", "aircraft", "weather", "place"]
 
 MAX_RECORDS = 500
 MAX_ACTIONS = 12
+
+# The Moon, drawn by its own viewer in the same Earth app.
+Body = Literal["earth", "moon"]
+MoonPreset = Literal[
+    "global_moon", "near_side", "far_side", "north_pole", "south_pole",
+    "apollo_region", "lunar_south_pole", "spacecraft_tracking", "impact_sites",
+]
+MoonLayer = Literal["landings", "impacts", "spacecraft", "features"]
+MoonRange = Literal["global", "regional", "local"]
+MAX_MOON_SITES = 200
+MAX_MOON_FEATURES = 200
+MAX_MOON_SPACECRAFT = 12
+MAX_MOON_SAMPLES = 240
 
 
 class EarthRecord(BaseModel):
@@ -98,8 +114,115 @@ class ClearSelection(_Action):
     type: Literal["clear_selection"]
 
 
+class SetBody(_Action):
+    """Show the Earth or the Moon."""
+
+    type: Literal["set_body"]
+    body: Body
+
+
+class SetMoonPreset(_Action):
+    type: Literal["moon_preset"]
+    preset: MoonPreset
+
+
+class MoonFocus(_Action):
+    type: Literal["moon_focus"]
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    range: MoonRange = "regional"
+    label: Optional[str] = Field(default=None, max_length=120)
+
+
+class SetMoonLayer(_Action):
+    type: Literal["moon_layer"]
+    layer: MoonLayer
+    enabled: bool
+
+
+class MoonSiteRecord(BaseModel):
+    """A catalogued landing or impact site, as the Moon draws it. Only located sites are drawn."""
+
+    model_config = {"extra": "forbid"}
+
+    id: str = Field(..., min_length=1, max_length=80)
+    name: str = Field(..., max_length=80)
+    kind: Literal["soft_landing", "crewed_landing", "rover", "failed_landing", "impactor", "disposal_impact"]
+    layers: List[Literal["landings", "impacts"]] = Field(..., min_length=1, max_length=2)
+    mission_type: Literal["lander", "impactor", "orbiter", "stage"]
+    agency: str = Field(..., max_length=40)
+    date_utc: Optional[str] = Field(default=None, max_length=10)
+    year: Optional[int] = Field(default=None, ge=1959, le=2100)
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    precision: Literal["confirmed", "approximate", "uncertain"]
+    note: Optional[str] = Field(default=None, max_length=300)
+    source: str = Field(..., max_length=80)
+    url: Optional[str] = Field(default=None, max_length=500, pattern="^https://")
+
+
+class MoonFeatureRecord(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    id: str = Field(..., min_length=1, max_length=40)
+    name: str = Field(..., max_length=80)
+    kind: Literal["mare", "oceanus", "crater"]
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    diameter_km: float = Field(..., ge=0, le=5000)
+    source: str = Field(..., max_length=80)
+
+
+class MoonSample(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    t: str = Field(..., max_length=25)
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    altitude_km: float = Field(..., ge=-10, le=500000)
+
+
+class MoonSpacecraftRecord(BaseModel):
+    """A spacecraft with real ephemeris samples. Without samples it isn't drawn at all."""
+
+    model_config = {"extra": "forbid"}
+
+    id: str = Field(..., min_length=1, max_length=40)
+    name: str = Field(..., max_length=80)
+    agency: str = Field(..., max_length=40)
+    status: Literal["operational", "in_transit", "decommissioned", "historical", "unknown"]
+    source: str = Field(..., max_length=80)
+    samples: List[MoonSample] = Field(..., min_length=2, max_length=MAX_MOON_SAMPLES)
+
+
+class ShowMoonSites(_Action):
+    type: Literal["show_moon_sites"]
+    sites: List[MoonSiteRecord] = Field(..., max_length=MAX_MOON_SITES)
+    group: Literal["catalog", "ask"] = "catalog"
+
+
+class ShowMoonFeatures(_Action):
+    type: Literal["show_moon_features"]
+    features: List[MoonFeatureRecord] = Field(..., max_length=MAX_MOON_FEATURES)
+
+
+class ShowMoonSpacecraft(_Action):
+    type: Literal["show_moon_spacecraft"]
+    spacecraft: List[MoonSpacecraftRecord] = Field(..., max_length=MAX_MOON_SPACECRAFT)
+
+
+class SelectMoon(_Action):
+    """Select a lunar site, feature or spacecraft already on the Moon; spacecraft are followed."""
+
+    type: Literal["select_moon"]
+    id: str = Field(..., min_length=1, max_length=80)
+
+
 EarthAction = Annotated[
-    Union[SetPreset, FocusOn, FocusUser, ReturnGlobal, SetLayer, ShowRecords, SelectRecord, SelectTracked, ClearSelection],
+    Union[
+        SetPreset, FocusOn, FocusUser, ReturnGlobal, SetLayer, ShowRecords, SelectRecord, SelectTracked, ClearSelection,
+        SetBody, SetMoonPreset, MoonFocus, SetMoonLayer, ShowMoonSites, ShowMoonFeatures, ShowMoonSpacecraft, SelectMoon,
+    ],
     Field(discriminator="type"),
 ]
 _ADAPTER = TypeAdapter(EarthAction)
@@ -173,11 +296,41 @@ def _records_from_output(tool_name: str, output: Dict[str, Any]) -> List[Dict[st
 _LAYER_FOR_TOOL = {"get_earthquakes": "earthquakes", "get_aircraft_nearby": "flights"}
 
 
+def _moon_actions(tool_name: str, output: Dict[str, Any]) -> List[Dict[str, Any]]:
+    if tool_name == "get_lunar_sites":
+        # The model reads short summaries; the Moon gets the full catalog record for each.
+        catalog = load_catalog()
+        sites = drawable([site_record(catalog.find(s["id"])) for s in output.get("sites") or []])
+        actions: List[Dict[str, Any]] = [
+            {"type": "set_body", "body": "moon"},
+            {"type": "show_moon_sites", "group": "ask", "sites": sites[:MAX_MOON_SITES]},
+        ]
+        if len(sites) == 1:
+            actions.append({"type": "select_moon", "id": sites[0]["id"]})
+        return actions
+    if tool_name == "get_lunar_spacecraft":
+        # Positions reach the Moon view from the tracking feed it already loads; this pulls back and shows them.
+        return [{"type": "set_body", "body": "moon"}, {"type": "moon_preset", "preset": "spacecraft_tracking"}]
+    return []
+
+
+def combine_moon_sites(actions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Each lookup in a turn adds to the sites already asked for; the Moon view replaces them otherwise."""
+    seen: Dict[str, Dict[str, Any]] = {}
+    out = []
+    for action in actions:
+        if action["type"] == "show_moon_sites":
+            seen.update({s["id"]: s for s in action["sites"]})
+            action = {**action, "sites": list(seen.values())[:MAX_MOON_SITES]}
+        out.append(action)
+    return out
+
+
 def actions_for_tool_result(tool_name: str, arguments: Dict[str, Any], output: Any) -> List[Dict[str, Any]]:
     """The globe's response to a successful read tool, built only from the records it returned."""
     if not isinstance(output, dict) or not output.get("ok"):
         return []
-    actions: List[Dict[str, Any]] = []
+    actions: List[Dict[str, Any]] = _moon_actions(tool_name, output)
     layer = _LAYER_FOR_TOOL.get(tool_name)
     if layer:
         actions.append({"type": "set_layer", "layer": layer, "enabled": True})

@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { useLocationAwareness } from '../../context/LocationProvider';
 import { EARTH_FOCUS_EVENT, earthFailureAdvice, takeEarthFocus } from '../../services/earthLocation';
-import { recordBatchResults, takeWaitingBatches, useEarthQueue } from '../../services/earthActions';
-import { useEarthMode } from '../../services/earthMode';
+import { failSentBatches, queueEarthActions, recordBatchResults, takeWaitingBatches, useEarthQueue } from '../../services/earthActions';
+import { bodyForMode, noteBody, requestedBodyNow, useEarthMode } from '../../services/earthMode';
 import { AskEarth } from '../earth/AskEarth';
 import { TimeMachine } from '../earth/TimeMachine';
+import { MoonPanel } from '../earth/MoonPanel';
 import { OrbitPanel } from '../earth/OrbitPanel';
 import { InvestigatePanel, InvestigationPoint } from '../earth/InvestigatePanel';
 import './EarthView.css';
@@ -70,8 +71,15 @@ export const EarthView: React.FC<{ active: boolean; onQuietChange: (quiet: boole
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== EARTH_ORIGIN || event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === 'gev:ready') setFrameReady(true);
-      else if (event.data?.type === 'wednesday:earth-failed') setFailure(String(event.data.message ?? 'Unknown error'));
+      if (event.data?.type === 'gev:ready') {
+        // Sent only once it's ready, so anything still unanswered went to a page that has since reloaded.
+        failSentBatches();
+        setFrameReady(true);
+      }
+      else if (event.data?.type === 'wednesday:earth-failed') {
+        failSentBatches();
+        setFailure(String(event.data.message ?? 'Unknown error'));
+      }
       else if (event.data?.type === 'wednesday:action-results') recordBatchResults(String(event.data.batchId ?? ''), event.data.results);
       else if (event.data?.type === 'wednesday:investigate') {
         const { latitude, longitude, radius_km } = event.data;
@@ -81,6 +89,7 @@ export const EarthView: React.FC<{ active: boolean; onQuietChange: (quiet: boole
       }
       else if (event.data?.type === 'wednesday:locate-request') void locateOnce();
       else if (event.data?.type === 'wednesday:quiet') onQuietChange(event.data.quiet === true);
+      else if (event.data?.type === 'wednesday:body' && (event.data.body === 'earth' || event.data.body === 'moon')) noteBody(event.data.body);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -112,6 +121,17 @@ export const EarthView: React.FC<{ active: boolean; onQuietChange: (quiet: boole
       label,
     });
   }, [frameReady, send, position?.latitude, position?.longitude, fresh, approximate, label]);
+
+  // The Moon mode is the Moon on screen; every other mode is Earth. Ask once per change.
+  useEffect(() => {
+    const body = bodyForMode(mode);
+    if (body !== requestedBodyNow()) queueEarthActions([{ type: 'set_body', body }], body === 'moon' ? 'Travel to the Moon' : 'Return to Earth');
+  }, [mode]);
+
+  // A reloaded frame starts on Earth.
+  useEffect(() => {
+    if (frameKey > 0) noteBody('earth');
+  }, [frameKey]);
 
   // Earth actions wait here until the frame can take them; Earth answers with what happened.
   useEffect(() => {
@@ -200,6 +220,7 @@ export const EarthView: React.FC<{ active: boolean; onQuietChange: (quiet: boole
         <>
           {mode === 'time' && <TimeMachine />}
           {mode === 'orbit' && <OrbitPanel />}
+          {mode === 'moon' && <MoonPanel />}
           {investigation && <InvestigatePanel point={investigation} onClose={() => setInvestigation(null)} />}
           <AskEarth />
         </>
