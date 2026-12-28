@@ -4029,10 +4029,10 @@ index 7aea39c..143daea 100644
    defer(
 diff --git a/src/app/wednesdayEarth.js b/src/app/wednesdayEarth.js
 new file mode 100644
-index 0000000..9e3ed48
+index 0000000..3a7b426
 --- /dev/null
 +++ b/src/app/wednesdayEarth.js
-@@ -0,0 +1,949 @@
+@@ -0,0 +1,948 @@
 +/**
 + * W.E.D.N.E.S.D.A.Y. Earth: the planet as a living environment.
 + *
@@ -4674,9 +4674,8 @@ index 0000000..9e3ed48
 +    lastInteraction = Date.now();
 +    if (MOON_ACTION_TYPES.includes(action.type)) {
 +      const moon = await moonMode();
-+      const before = moon.body();
-+      const result = await moon.apply(action);
-+      if (action.type === 'set_body' && moon.body() !== before) announceBody(moon.body());
++      const { changed, ...result } = await moon.apply(action);
++      if (changed) announceBody(moon.body());
 +      return result;
 +    }
 +    if (EARTH_VIEW_ACTIONS.has(action.type) && (await onMoon())) {
@@ -7682,10 +7681,10 @@ index 0000000..8295f5c
 +});
 diff --git a/src/moon/moonMode.js b/src/moon/moonMode.js
 new file mode 100644
-index 0000000..ac8c2a4
+index 0000000..b7c2f71
 --- /dev/null
 +++ b/src/moon/moonMode.js
-@@ -0,0 +1,802 @@
+@@ -0,0 +1,814 @@
 +/**
 + * W.E.D.N.E.S.D.A.Y. Moon: the Moon as a second globe in the same Earth app.
 + *
@@ -8194,7 +8193,7 @@ index 0000000..ac8c2a4
 +    back.className = 'moon-panel__back';
 +    back.textContent = t('RETURN TO EARTH');
 +    back.addEventListener('click', () => {
-+      void setBody('earth').then(() => onBodyChange?.('earth'));
++      void travel('earth').then((result) => result.changed && onBodyChange?.('earth'));
 +    });
 +    panel.append(title, presets, toggles, legend, back);
 +
@@ -8371,6 +8370,14 @@ index 0000000..ac8c2a4
 +      });
 +    });
 +
++  // One trip at a time: a request made during a trip starts from where that trip ends.
++  let trip = Promise.resolve();
++  const travel = (next) => {
++    const result = trip.then(() => setBody(next));
++    trip = result.catch(() => {});
++    return result;
++  };
++
 +  async function setBody(next) {
 +    if (next === body) return { ok: true };
 +    if (next === 'moon') {
@@ -8378,8 +8385,12 @@ index 0000000..ac8c2a4
 +      try {
 +        createViewer();
 +      } catch (error) {
-+        removeViewer();
-+        removeViewer = () => {};
++        // It failed before it could be tidied by removeViewer; what is left would cover Earth.
++        viewer?.destroy();
++        root?.remove();
++        viewer = null;
++        root = null;
++        ui = null;
 +        throw new Error(`The Moon could not start: ${String(error?.message || error).slice(0, 160)}`);
 +      }
 +      body = 'moon';
@@ -8392,7 +8403,7 @@ index 0000000..ac8c2a4
 +      pauseEarth(true);
 +      syncPresetButtons('near_side');
 +      await flyOver(start, globalHeight(), -90, ENTER_SECONDS);
-+      return { ok: true };
++      return { ok: true, changed: true };
 +    }
 +    pauseEarth(false);
 +    if (viewer && !reducedMotion) {
@@ -8416,7 +8427,7 @@ index 0000000..ac8c2a4
 +    // The assistant's highlights belong to that visit.
 +    sites.ask = [];
 +    delete doc.body.dataset.body;
-+    return { ok: true };
++    return { ok: true, changed: true };
 +  }
 +
 +  // ---- Actions ---------------------------------------------------------------------
@@ -8431,7 +8442,7 @@ index 0000000..ac8c2a4
 +  const apply = async (action) => {
 +    switch (action.type) {
 +      case 'set_body':
-+        return setBody(action.body);
++        return travel(action.body);
 +      case 'show_moon_sites': {
 +        const valid = action.sites.filter(Boolean);
 +        sites[action.group] = valid;

@@ -99,21 +99,30 @@ export const MoonPanel: React.FC = () => {
       .catch(() => setError('The lunar catalogue could not be loaded from the local core.'));
   }, []);
 
+  // Only the newest request may update the panel and the Moon; leaving the panel retires them all.
+  const trackingRequest = useRef(0);
   const loadTracking = useCallback(() => {
+    const request = ++trackingRequest.current;
     getJson<Tracking>('/api/moon/spacecraft')
       .then((t) => {
+        if (request !== trackingRequest.current) return;
         setTracking(t);
         setTrackingError(null);
         const records = t.spacecraft.map(toSpacecraftRecord).filter((r): r is MoonSpacecraftRecord => r !== null);
         queueEarthActions([{ type: 'show_moon_spacecraft', spacecraft: records }], 'Lunar spacecraft');
       })
-      .catch(() => setTrackingError('Spacecraft tracking could not be reached.'));
+      .catch(() => {
+        if (request === trackingRequest.current) setTrackingError('Spacecraft tracking could not be reached.');
+      });
   }, []);
 
   useEffect(() => {
     loadTracking();
     const t = window.setInterval(loadTracking, TRACKING_REFRESH_MS);
-    return () => window.clearInterval(t);
+    return () => {
+      window.clearInterval(t);
+      trackingRequest.current++;
+    };
   }, [loadTracking]);
 
   const matching = useMemo(() => {

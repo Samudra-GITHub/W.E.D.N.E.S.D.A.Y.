@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { _resetEarthQueueForTest, describeAction, queueEarthActions, takeWaitingBatches, validateEarthAction } from '../src/services/earthActions.ts';
-import { _resetEarthModeForTest, bodyForMode, noteBody, requestedBodyNow, setEarthMode } from '../src/services/earthMode.ts';
+import { _resetEarthQueueForTest, describeAction, failSentBatches, queueEarthActions, recordBatchResults, takeWaitingBatches, validateEarthAction } from '../src/services/earthActions.ts';
+import { _resetEarthModeForTest, bodyForMode, currentMode, noteBody, requestedBodyNow, setEarthMode } from '../src/services/earthMode.ts';
 import { toMoonSiteRecord } from '../src/services/moonActions.ts';
 
 const reset = () => {
@@ -62,4 +62,32 @@ test('leaving the Moon from the Earth screen puts the mode back to live', () => 
   noteBody('earth');
   assert.equal(bodyForMode('live'), 'earth');
   assert.equal(requestedBodyNow(), 'earth');
+});
+
+test('a Moon that could not start puts the screen back to Earth', () => {
+  reset();
+  const id = queueEarthActions([{ type: 'set_body', body: 'moon' }], 'Travel to the Moon');
+  assert.equal(currentMode(), 'moon');
+  takeWaitingBatches();
+  recordBatchResults(id, [{ type: 'set_body', ok: false, error: 'The Moon could not start' }]);
+  assert.equal(currentMode(), 'live');
+});
+
+test('a failed switch leaves a newer request alone', () => {
+  reset();
+  const id = queueEarthActions([{ type: 'set_body', body: 'moon' }], 'first');
+  takeWaitingBatches();
+  queueEarthActions([{ type: 'set_body', body: 'moon' }], 'again');
+  recordBatchResults(id, [{ type: 'set_body', ok: false }]);
+  assert.equal(currentMode(), 'moon');
+});
+
+test('requests sent to an Earth that restarted are failed, and waiting ones are kept', () => {
+  reset();
+  queueEarthActions([{ type: 'set_body', body: 'moon' }], 'lost');
+  takeWaitingBatches();
+  queueEarthActions([{ type: 'return_global' }], 'waiting');
+  failSentBatches();
+  assert.equal(currentMode(), 'live');
+  assert.deepEqual(takeWaitingBatches().map((b) => b.label), ['waiting']);
 });

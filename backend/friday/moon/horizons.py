@@ -8,11 +8,17 @@ altitude. No rotation model lives in this app.
 Each request covers a window around now at a fixed step, cached, so the globe can
 interpolate between real samples. When Horizons has no ephemeris for the current
 time, the spacecraft is reported as untracked; nothing is extrapolated.
+
+JPL's fair-use policy allows one request at a time, so spacecraft are never fetched in
+parallel. A round has a time budget instead, and a failure is not retried for a minute.
 """
 
 from __future__ import annotations
 
+import asyncio
+import math
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
@@ -33,6 +39,8 @@ STEP_MINUTES = 2
 WINDOW_BEFORE = timedelta(minutes=20)
 WINDOW_AFTER = timedelta(minutes=150)
 SLOT = timedelta(minutes=30)
+ROUND_BUDGET_SECONDS = 30.0
+RETRY_AFTER_SECONDS = 60.0
 
 _MONTHS = {m: i for i, m in enumerate(
     ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], start=1)}
@@ -111,13 +119,34 @@ def parse_observer_table(result: str) -> List[LunarObservation]:
 
 
 def sample_at(samples: List[LunarObservation], now: datetime) -> Optional[LunarObservation]:
-    """The sample nearest now, only if now lies inside the sampled window."""
+    """The position now, between the two samples around it; None outside the sampled window."""
     if not samples:
         return None
     times = [datetime.fromisoformat(s.time_utc.replace("Z", "+00:00")) for s in samples]
     if not (times[0] <= now <= times[-1]):
         return None
-    return min(zip(times, samples), key=lambda p: abs((p[0] - now).total_seconds()))[1]
+    i = next(i for i, t in enumerate(times) if t >= now)
+    if times[i] == now:
+        return samples[i]
+    a, b = samples[i - 1], samples[i]
+    f = (now - times[i - 1]) / (times[i] - times[i - 1])
+
+    def mix(p: float, q: float) -> float:
+        return p + (q - p) * f
+
+    # Between direction vectors, not angles, so the poles and 180 degrees need no special case.
+    x, y, z = (mix(p, q) for p, q in zip(_direction(a), _direction(b)))
+    return LunarObservation(
+        time_utc=_iso(now.replace(microsecond=0)),
+        latitude=round(math.degrees(math.atan2(z, math.hypot(x, y))), 5),
+        longitude=round(math.degrees(math.atan2(y, x)), 5),
+        altitude_km=round(mix(a.altitude_km, b.altitude_km), 2),
+    )
+
+
+def _direction(s: LunarObservation) -> Tuple[float, float, float]:
+    lat, lon = math.radians(s.latitude), math.radians(s.longitude)
+    return math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat)
 
 
 def window_for(now: datetime) -> Tuple[datetime, datetime]:
@@ -125,10 +154,32 @@ def window_for(now: datetime) -> Tuple[datetime, datetime]:
     return slot - WINDOW_BEFORE, slot + WINDOW_AFTER
 
 
+class _NoSamples(UpstreamError):
+    """Horizons answered, but with nothing usable for this spacecraft."""
+
+
 class HorizonsProvider:
     def __init__(self, cache: Optional[WorldDataCache] = None, transport: Optional[httpx.AsyncBaseTransport] = None) -> None:
         self.cache = cache or WorldDataCache()
         self.transport = transport
+        self._one_at_a_time = asyncio.Lock()
+        # When to ask again after a failure: for one spacecraft, or for all of them (None).
+        self._retry_at: Dict[Optional[int], float] = {}
+
+    async def _ask(self, horizons_id: int, start: datetime, stop: datetime, deadline: float) -> Dict:
+        async with self._one_at_a_time:
+            clock = time.monotonic()
+            if clock < max(self._retry_at.get(None, 0.0), self._retry_at.get(horizons_id, 0.0)):
+                raise UpstreamError(ProviderStatus.PROVIDER_ERROR, f"{PROVIDER} failed a moment ago; it will be asked again shortly")
+            if clock > deadline:
+                raise UpstreamError(ProviderStatus.TIMEOUT, f"{PROVIDER} is answering slowly; this spacecraft is next")
+            try:
+                return await self._window(horizons_id, start, stop)
+            except Exception as exc:
+                # No samples is this spacecraft's problem; anything else is the service's.
+                own = isinstance(exc, _NoSamples)
+                self._retry_at[horizons_id if own else None] = time.monotonic() + RETRY_AFTER_SECONDS
+                raise
 
     async def _window(self, horizons_id: int, start: datetime, stop: datetime) -> Dict:
         params = {
@@ -156,7 +207,7 @@ class HorizonsProvider:
         # A spacecraft Horizons can't observe from is a lasting answer, cached like data.
         unplaceable = not samples and bool(_NO_CENTER.search(result))
         if not samples and not missing and not unplaceable:
-            raise UpstreamError(ProviderStatus.PROVIDER_ERROR, f"{PROVIDER} returned no samples: {(body.get('error') or result)[:160]}")
+            raise _NoSamples(ProviderStatus.PROVIDER_ERROR, f"{PROVIDER} returned no samples: {(body.get('error') or result)[:160]}")
         return {
             "samples": [s.model_dump() for s in samples],
             "missing": missing.group(0).strip() if missing else None,
@@ -167,12 +218,13 @@ class HorizonsProvider:
         """Every catalogued spacecraft, with its current ephemeris window when Horizons has one."""
         now = now or datetime.now(timezone.utc)
         start, stop = window_for(now)
+        deadline = time.monotonic() + ROUND_BUDGET_SECONDS
         out = []
         for horizons_id, mission in SPACECRAFT:
             key = f"horizons:{horizons_id}:{start:%Y%m%d%H%M}"
             result = await cached_fetch(
                 self.cache, key, settings.horizons_cache_ttl_seconds,
-                lambda hid=horizons_id: self._window(hid, start, stop), PROVIDER,
+                lambda hid=horizons_id: self._ask(hid, start, stop, deadline), PROVIDER,
             )
             craft = LunarSpacecraft(**mission.model_dump(), horizons_id=horizons_id)
             data = result.data
@@ -202,3 +254,6 @@ class HorizonsProvider:
             out.append(craft)
         return out
 
+
+# One for the whole app: the panel and the assistant share its cache and its one request at a time.
+horizons_provider = HorizonsProvider()

@@ -62,7 +62,7 @@ IMPACTORS = {"Luna 2", "Ranger 4", "Ranger 6", "Ranger 7", "Ranger 8", "Ranger 9
              "Chandraya'an 1 MIP", "LCROSS Centaur", "LCROSS spacecraft"}
 
 AGENCIES = [
-    (r"^Luna 25", "Roscosmos"), (r"^(Luna|Lunokhod)", "USSR"),
+    (r"^Luna 25", "Roscosmos"), (r"^(Luna|Lunokhod)\b", "USSR"),
     (r"^(Ranger|Surveyor|Lunar Orbiter|Apollo|Explorer|Lunar Prospector|LCROSS|GRAIL|LADEE)", "NASA"),
     (r"^(Hiten|Hagoromo)", "ISAS"), (r"^(Kaguya|Okina|Ouna|SLIM)", "JAXA"),
     (r"^SMART-1", "ESA"), (r"^(Chandraya|Vikram)", "ISRO"),

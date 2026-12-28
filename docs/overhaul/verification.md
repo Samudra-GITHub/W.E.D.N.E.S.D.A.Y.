@@ -126,8 +126,8 @@ The `AudioWorklet` move is a precaution: `ScriptProcessor` is deprecated and run
 
 | Check | Result |
 |---|---|
-| Backend tests | 321 passed, plus the live Ollama test; the real Windows location test was not run |
-| Desktop tests, type check, build | 51 passed; clean; passes |
+| Backend tests | 327 passed, plus the live Ollama test; the real Windows location test was not run |
+| Desktop tests, type check, build | 54 passed; clean; passes |
 | Earth tests, locales, build | 9,144 passed, 10 skipped of 9,154; every locale complete; passes |
 | Sites the Moon view accepts | 78 of 78 located sites. Before, 41 were refused for `http` links, including all six Apollo landings |
 | Spacecraft | LRO, Chandrayaan-2 and Danuri from JPL Horizons; ARTEMIS-P1 and P2 and CAPSTONE listed without a position |

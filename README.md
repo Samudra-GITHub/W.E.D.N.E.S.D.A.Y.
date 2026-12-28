@@ -211,7 +211,7 @@ npm --prefix apps/desktop run build
 npm --prefix apps/gods-eye-view test
 ```
 
-At the last full run: backend 321 passed; desktop 51 passed, with a clean type check and build; Earth 9,144 passed and 10 skipped of 9,154; see [verification](docs/overhaul/verification.md).
+At the last full run: backend 327 passed; desktop 54 passed, with a clean type check and build; Earth 9,144 passed and 10 skipped of 9,154; see [verification](docs/overhaul/verification.md).
 
 </details>
 

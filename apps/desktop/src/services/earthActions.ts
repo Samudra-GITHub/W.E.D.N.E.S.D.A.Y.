@@ -7,7 +7,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { MoonAction, describeMoonAction, isMoonActionType, validateMoonAction } from './moonActions';
-import { noteBodyFromActions } from './earthMode';
+import { Body, noteBody, noteBodyFromActions } from './earthMode';
 
 export type Preset = 'global' | 'continent' | 'regional' | 'local' | 'street';
 export type EarthLayer = 'earthquakes' | 'flights' | 'satellites' | 'military' | 'vessels' | 'fires' | 'cyclones' | 'weather';
@@ -211,6 +211,23 @@ export function takeWaitingBatches(): EarthBatch[] {
   return waiting;
 }
 
+/** Put the mode back to the body really on screen, unless a newer request is still to run. */
+function settleBody(body: Body): void {
+  if (!batches.some((b) => b.state !== 'done' && b.actions.some((a) => a.type === 'set_body'))) noteBody(body);
+}
+
+/** Earth restarted: what it was sent can't be answered any more, and the new one starts on Earth. */
+export function failSentBatches(): void {
+  if (!batches.some((b) => b.state === 'sent')) return;
+  batches = batches.map((b) =>
+    b.state === 'sent'
+      ? { ...b, state: 'done', results: b.actions.map((a) => ({ type: a.type, ok: false, error: 'Earth restarted before this was done. Ask again.' })) }
+      : b
+  );
+  emit();
+  settleBody('earth');
+}
+
 export function recordBatchResults(id: string, results: unknown): void {
   const list = Array.isArray(results)
     ? results.slice(0, 20).map((r) => {
@@ -223,13 +240,14 @@ export function recordBatchResults(id: string, results: unknown): void {
         };
       })
     : [];
-  let changed = false;
-  batches = batches.map((b) => {
-    if (b.id !== id) return b;
-    changed = true;
-    return { ...b, state: 'done', results: list };
-  });
-  if (changed) emit();
+  const batch = batches.find((b) => b.id === id);
+  if (!batch) return;
+  batches = batches.map((b) => (b.id === id ? { ...b, state: 'done', results: list } : b));
+  emit();
+  // The mode changed when the switch was asked for; if the last switch failed, change it back.
+  const last = batch.actions.map((a) => a.type).lastIndexOf('set_body');
+  const asked = batch.actions[last];
+  if (asked?.type === 'set_body' && list[last]?.ok === false) settleBody(asked.body === 'moon' ? 'earth' : 'moon');
 }
 
 export function useEarthBatch(id: string | null | undefined): EarthBatch | undefined {

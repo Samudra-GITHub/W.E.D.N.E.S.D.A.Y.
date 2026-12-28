@@ -12,11 +12,10 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, HTTPException, Query
 
 from backend.friday.moon.catalog import load_catalog
-from backend.friday.moon.horizons import ATTRIBUTION, PROVIDER, HorizonsProvider
+from backend.friday.moon.horizons import ATTRIBUTION, PROVIDER, horizons_provider
 from backend.friday.world.feed import utc_now_iso
 
 router = APIRouter(prefix="/moon", tags=["moon"])
-horizons_provider = HorizonsProvider()
 
 
 @router.get("/catalog")

@@ -1,5 +1,6 @@
 """Lunar intelligence: the catalog, Horizons tracking, the Moon contract, and Ask the Moon."""
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -119,7 +120,8 @@ def test_a_position_is_only_given_inside_the_sampled_window():
     samples = parse_observer_table(_table(
         ("2026-Nov-04 00:00", "10", "0", "1837.4"), ("2026-Nov-04 00:10", "20", "0", "1837.4"),
     ))
-    assert sample_at(samples, datetime(2026, 11, 4, 0, 4, tzinfo=timezone.utc)).longitude == 10
+    assert sample_at(samples, datetime(2026, 11, 4, 0, 4, tzinfo=timezone.utc)).longitude == pytest.approx(14, abs=0.02)
+    assert sample_at(samples, datetime(2026, 11, 4, 0, 10, tzinfo=timezone.utc)) == samples[1]
     assert sample_at(samples, datetime(2026, 11, 4, 0, 30, tzinfo=timezone.utc)) is None
     start, stop = window_for(NOW)
     assert start < NOW < stop
@@ -157,6 +159,42 @@ async def test_an_unreachable_horizons_gives_no_positions():
         raise httpx.ConnectError("no route")
     crafts = await _horizons(down).track(NOW)
     assert all(c.tracking == "unavailable" and c.current is None for c in crafts)
+
+
+def test_a_position_between_samples_crosses_180_degrees_the_short_way():
+    samples = parse_observer_table(_table(
+        ("2026-Nov-04 00:00", "178", "0", "1837.4"), ("2026-Nov-04 00:02", "182", "0", "1857.4"),
+    ))
+    now = sample_at(samples, datetime(2026, 11, 4, 0, 1, tzinfo=timezone.utc))
+    assert abs(now.longitude) == pytest.approx(180) and now.altitude_km == pytest.approx(110)
+    assert now.time_utc == "2026-11-04T00:01:00Z"
+
+
+async def test_a_failing_horizons_is_asked_once_not_once_per_spacecraft():
+    asked = []
+
+    def slow(request):
+        asked.append(request)
+        raise httpx.ReadTimeout("slow", request=request)
+    provider = _horizons(slow)
+    await provider.track(NOW)
+    crafts = await provider.track(NOW)
+    assert len(asked) == 1 and all(c.tracking == "unavailable" for c in crafts)
+
+
+async def test_horizons_gets_one_request_at_a_time():
+    active = peak = 0
+
+    async def handler(request):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0)
+        active -= 1
+        return _answer(request)
+    provider = _horizons(handler)
+    await asyncio.gather(provider.track(NOW), provider.track(NOW + timedelta(hours=1)))
+    assert peak == 1
 
 
 async def test_the_spacecraft_tool_returns_only_real_positions():
@@ -220,6 +258,17 @@ async def test_site_lookups_show_only_what_the_catalog_returned():
     assert actions[1]["sites"][0]["latitude"] == 0.67416
 
 
+async def test_a_reversed_year_range_is_an_error_not_an_empty_answer():
+    with pytest.raises(ValueError, match="before"):
+        await GetLunarSitesTool().execute({"year_from": 2000, "year_to": 1990})
+
+
+def test_nasa_missions_named_lunar_are_not_soviet():
+    named = {s.name: s.agency for s in load_catalog().sites if s.name.startswith("Lun")}
+    assert {a for n, a in named.items() if n.startswith("Lunar ")} == {"NASA"}
+    assert {a for n, a in named.items() if not n.startswith("Lunar ")} == {"USSR", "Roscosmos"}
+
+
 async def test_sites_without_a_location_reach_the_model_but_not_the_moon():
     out = await GetLunarSitesTool().execute({"kind": "failed_landing"})
     unlocated = [s["name"] for s in out["sites"] if s["precision"] == "unknown"]
@@ -266,6 +315,16 @@ async def test_a_moon_turn_returns_validated_requests_through_the_same_orchestra
     )
     resp = await orch.execute_turn(ConversationRequest(message="Show me the far side of the Moon"))
     assert resp.earth_actions == [{"type": "set_body", "body": "moon"}, {"type": "moon_preset", "preset": "far_side"}]
+
+
+async def test_a_second_lookup_in_a_turn_keeps_the_first_ones_sites():
+    orch = _orchestrator(
+        [_call("get_lunar_sites", {"name": "Vikram"}), _call("get_lunar_sites", {"name": "Beresheet"}), ModelResponse(content="Ok.")],
+        {PermissionType.WORLD_READ},
+    )
+    resp = await orch.execute_turn(ConversationRequest(message="Where are Vikram and Beresheet?"))
+    shown = [a["sites"] for a in resp.earth_actions if a["type"] == "show_moon_sites"]
+    assert [s["name"] for s in shown[-1]] == ["Vikram", "Beresheet"]
 
 
 async def test_lunar_lookups_need_world_read():

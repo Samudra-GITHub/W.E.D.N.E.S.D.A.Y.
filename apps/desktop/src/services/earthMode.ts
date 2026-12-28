@@ -19,6 +19,10 @@ export function bodyForMode(m: EarthMode): Body {
   return m === 'moon' ? 'moon' : 'earth';
 }
 
+export function currentMode(): EarthMode {
+  return mode;
+}
+
 export function requestedBodyNow(): Body {
   return requestedBody;
 }

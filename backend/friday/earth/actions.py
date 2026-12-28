@@ -314,6 +314,18 @@ def _moon_actions(tool_name: str, output: Dict[str, Any]) -> List[Dict[str, Any]
     return []
 
 
+def combine_moon_sites(actions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Each lookup in a turn adds to the sites already asked for; the Moon view replaces them otherwise."""
+    seen: Dict[str, Dict[str, Any]] = {}
+    out = []
+    for action in actions:
+        if action["type"] == "show_moon_sites":
+            seen.update({s["id"]: s for s in action["sites"]})
+            action = {**action, "sites": list(seen.values())[:MAX_MOON_SITES]}
+        out.append(action)
+    return out
+
+
 def actions_for_tool_result(tool_name: str, arguments: Dict[str, Any], output: Any) -> List[Dict[str, Any]]:
     """The globe's response to a successful read tool, built only from the records it returned."""
     if not isinstance(output, dict) or not output.get("ok"):

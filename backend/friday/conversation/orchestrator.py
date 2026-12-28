@@ -27,7 +27,7 @@ from schemas.contracts import (
 )
 from backend.friday.models.base import BaseModelAdapter
 from backend.friday.models.ollama_adapter import ModelConnectionError, ModelTimeoutError
-from backend.friday.earth.actions import MAX_ACTIONS, actions_for_tool_result, unmatched_record_mentions
+from backend.friday.earth.actions import MAX_ACTIONS, actions_for_tool_result, combine_moon_sites, unmatched_record_mentions
 from backend.friday.earth.fire_check import unmatched_fire_claims
 from backend.friday.policy.broker import CapabilityBroker
 from backend.friday.tools.registry import ToolRegistry
@@ -389,7 +389,7 @@ class ConversationOrchestrator:
         results_token = _TURN_RESULTS.set(results)
         try:
             response = await self._execute_turn(request)
-            response.earth_actions = actions[:MAX_ACTIONS]
+            response.earth_actions = combine_moon_sites(actions)[:MAX_ACTIONS]
             # A blocked or crashed call returned nothing, so it supports nothing in the answer.
             results += [(call.tool_name, call.arguments or {}, {"ok": False}) for call in response.tool_calls if not call.ok]
             response.unmatched_mentions = [

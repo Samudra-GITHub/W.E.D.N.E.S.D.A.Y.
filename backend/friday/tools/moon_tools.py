@@ -5,7 +5,7 @@ from typing import Any, Dict, Optional, Tuple
 from schemas.contracts import PermissionType
 from backend.friday.earth.actions import validate_action
 from backend.friday.moon.catalog import load_catalog
-from backend.friday.moon.horizons import ATTRIBUTION as HORIZONS_ATTRIBUTION, HorizonsProvider
+from backend.friday.moon.horizons import ATTRIBUTION as HORIZONS_ATTRIBUTION, HorizonsProvider, horizons_provider
 from backend.friday.moon.records import site_summary
 from backend.friday.tools.base import BaseTool
 
@@ -44,14 +44,17 @@ class GetLunarSitesTool(BaseTool):
     }
 
     async def execute(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        year_from, year_to = arguments.get("year_from"), arguments.get("year_to")
+        if year_from is not None and year_to is not None and year_to < year_from:
+            raise ValueError("year_to is before year_from")
         catalog = load_catalog()
         sites = catalog.query(
             layer=arguments.get("layer"),
             kinds=[arguments["kind"]] if arguments.get("kind") else None,
             mission_types=[arguments["mission_type"]] if arguments.get("mission_type") else None,
             agency=arguments.get("agency"),
-            year_from=arguments.get("year_from"),
-            year_to=arguments.get("year_to"),
+            year_from=year_from,
+            year_to=year_to,
             name=arguments.get("name"),
             limit=min(int(arguments.get("limit", 50)), 100),
         )
@@ -84,7 +87,7 @@ class GetLunarSpacecraftTool(BaseTool):
     parameters_schema = {"type": "object", "properties": {}, "additionalProperties": False}
 
     def __init__(self, provider: Optional[HorizonsProvider] = None) -> None:
-        self.provider = provider or HorizonsProvider()
+        self.provider = provider or horizons_provider
 
     async def execute(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         crafts = await self.provider.track()

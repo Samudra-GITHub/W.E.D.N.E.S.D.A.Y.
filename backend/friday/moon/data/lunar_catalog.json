@@ -386,7 +386,7 @@
     "impacts"
    ],
    "mission_type": "orbiter",
-   "agency": "USSR",
+   "agency": "NASA",
    "date_utc": "1966-10-29",
    "year": 1966,
    "latitude": 6.35,
@@ -531,7 +531,7 @@
     "impacts"
    ],
    "mission_type": "orbiter",
-   "agency": "USSR",
+   "agency": "NASA",
    "date_utc": "1967-10-09",
    "year": 1967,
    "latitude": 14.3,
@@ -555,7 +555,7 @@
     "impacts"
    ],
    "mission_type": "orbiter",
-   "agency": "USSR",
+   "agency": "NASA",
    "date_utc": "1967-10-11",
    "year": 1967,
    "latitude": 3.0,
@@ -603,7 +603,7 @@
     "impacts"
    ],
    "mission_type": "orbiter",
-   "agency": "USSR",
+   "agency": "NASA",
    "date_utc": null,
    "year": 1967,
    "latitude": null,
@@ -651,7 +651,7 @@
     "impacts"
    ],
    "mission_type": "orbiter",
-   "agency": "USSR",
+   "agency": "NASA",
    "date_utc": "1968-01-31",
    "year": 1968,
    "latitude": -2.79,
@@ -1589,7 +1589,7 @@
     "impacts"
    ],
    "mission_type": "orbiter",
-   "agency": "USSR",
+   "agency": "NASA",
    "date_utc": "1999-07-31",
    "year": 1999,
    "latitude": -87.7,

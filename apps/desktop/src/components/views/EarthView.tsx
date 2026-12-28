@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { useLocationAwareness } from '../../context/LocationProvider';
 import { EARTH_FOCUS_EVENT, earthFailureAdvice, takeEarthFocus } from '../../services/earthLocation';
-import { queueEarthActions, recordBatchResults, takeWaitingBatches, useEarthQueue } from '../../services/earthActions';
+import { failSentBatches, queueEarthActions, recordBatchResults, takeWaitingBatches, useEarthQueue } from '../../services/earthActions';
 import { bodyForMode, noteBody, requestedBodyNow, useEarthMode } from '../../services/earthMode';
 import { AskEarth } from '../earth/AskEarth';
 import { TimeMachine } from '../earth/TimeMachine';
@@ -71,8 +71,15 @@ export const EarthView: React.FC<{ active: boolean; onQuietChange: (quiet: boole
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== EARTH_ORIGIN || event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === 'gev:ready') setFrameReady(true);
-      else if (event.data?.type === 'wednesday:earth-failed') setFailure(String(event.data.message ?? 'Unknown error'));
+      if (event.data?.type === 'gev:ready') {
+        // Sent only once it's ready, so anything still unanswered went to a page that has since reloaded.
+        failSentBatches();
+        setFrameReady(true);
+      }
+      else if (event.data?.type === 'wednesday:earth-failed') {
+        failSentBatches();
+        setFailure(String(event.data.message ?? 'Unknown error'));
+      }
       else if (event.data?.type === 'wednesday:action-results') recordBatchResults(String(event.data.batchId ?? ''), event.data.results);
       else if (event.data?.type === 'wednesday:investigate') {
         const { latitude, longitude, radius_km } = event.data;
