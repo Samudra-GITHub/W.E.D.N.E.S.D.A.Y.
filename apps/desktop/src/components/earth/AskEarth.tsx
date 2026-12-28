@@ -8,6 +8,7 @@ import { useAssistantPhase } from '../../context/AppProvider';
 import { MicButton, TranscriptReview } from '../views/AssistantView';
 import { describeAction, describeToolCall, EarthRecord, queueEarthActions, useEarthBatch } from '../../services/earthActions';
 import { ago } from '../../services/earthLocation';
+import { useEarthMode } from '../../services/earthMode';
 import './AskEarth.css';
 
 const SUGGESTIONS = [
@@ -16,6 +17,13 @@ const SUGGESTIONS = [
   'Find aircraft near India',
   'Take me to my location',
   'What natural events are happening this week?',
+];
+const MOON_SUGGESTIONS = [
+  'Where did Apollo 11 land?',
+  'Show crashed landing attempts on the Moon',
+  'Which spacecraft are orbiting the Moon now?',
+  'Show China’s landing sites',
+  'Take me to the lunar south pole',
 ];
 
 /**
@@ -29,6 +37,8 @@ export const AskEarth: React.FC = () => {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const onMoon = useEarthMode() === 'moon';
+  const name = onMoon ? 'Ask the Moon' : 'Ask the Earth';
 
   const lastUserIndex = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === 'user') return i;
@@ -54,9 +64,9 @@ export const AskEarth: React.FC = () => {
   const showPanel = open && (question || pending);
 
   return (
-    <div className={`ask ${showPanel ? 'ask--open' : ''}`}>
+    <div className={`ask ${showPanel ? 'ask--open' : ''} ${onMoon ? 'ask--moon' : ''}`}>
       {showPanel && (
-        <section className="ask__panel" aria-label="Ask the Earth" aria-live="polite">
+        <section className="ask__panel" aria-label={name} aria-live="polite">
           <header className="ask__head">
             <Presence phase={phase} size={30} />
             <span className="ask__question">{question?.content}</span>
@@ -165,7 +175,7 @@ export const AskEarth: React.FC = () => {
 
       {!question && !text && open === false && (
         <div className="ask__suggestions" role="list">
-          {SUGGESTIONS.slice(0, 3).map((s) => (
+          {(onMoon ? MOON_SUGGESTIONS : SUGGESTIONS).slice(0, 3).map((s) => (
             <button key={s} type="button" role="listitem" className="chip ask__suggestion" onClick={() => submit(s)} disabled={backend !== 'online'}>
               {s}
             </button>
@@ -187,14 +197,14 @@ export const AskEarth: React.FC = () => {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onFocus={() => question && setOpen(true)}
-          placeholder={backend === 'online' ? 'Ask the Earth…' : 'The local core is offline'}
+          placeholder={backend === 'online' ? `${name}…` : 'The local core is offline'}
           disabled={backend !== 'online'}
-          aria-label="Ask the Earth"
+          aria-label={name}
           list="ask-earth-suggestions"
           maxLength={500}
         />
         <datalist id="ask-earth-suggestions">
-          {SUGGESTIONS.map((s) => (
+          {(onMoon ? MOON_SUGGESTIONS : SUGGESTIONS).map((s) => (
             <option key={s} value={s} />
           ))}
         </datalist>

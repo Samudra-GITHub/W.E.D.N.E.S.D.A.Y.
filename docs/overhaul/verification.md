@@ -121,3 +121,20 @@ The `AudioWorklet` move is a precaution: `ScriptProcessor` is deprecated and run
 | Phone width (375 px) | investigate panel, Ask composer and navigation don't overlap; no horizontal scroll |
 
 **Not run:** the model on a GPU; Summarize on Pulse with the real model; Compare in Time; Near me in Orbit with a fresh location; ships, which need an AISStream key; frame rate.
+
+## Moon milestone (28 Dec 2026, live data, real backend and Ollama)
+
+| Check | Result |
+|---|---|
+| Backend tests | 321 passed, plus the live Ollama test; the real Windows location test was not run |
+| Desktop tests, type check, build | 51 passed; clean; passes |
+| Earth tests, locales, build | 9,144 passed, 10 skipped of 9,154; every locale complete; passes |
+| Sites the Moon view accepts | 78 of 78 located sites. Before, 41 were refused for `http` links, including all six Apollo landings |
+| Spacecraft | LRO, Chandrayaan-2 and Danuri from JPL Horizons; ARTEMIS-P1 and P2 and CAPSTONE listed without a position |
+| "Where did Apollo 11 land?" in the app | 31 s or less; correct coordinates; all three Moon actions confirmed |
+| "Show China's landing sites" | first run: no answer, because the prompt was cut off at 4,096 tokens. After the fix: 6 sites in 45 s |
+| "Show earthquakes above magnitude 4 today" | 47 s; 10 records; nothing unmatched |
+| Model speed at 4,096 / 8,192 / 12,288 tokens of context | 25.2 / 21.5 / 20.3 tokens/s |
+| Layout | 1280×800 and 375×812; no sideways scroll on the phone; lunar names don't overlap |
+
+**Not run:** translations of the Moon's text have not been read by native speakers; frame rate on the Moon was not measured.

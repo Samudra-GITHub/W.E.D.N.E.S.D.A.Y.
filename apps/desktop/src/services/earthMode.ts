@@ -1,15 +1,44 @@
 import { useSyncExternalStore } from 'react';
 
-/** What the World screen is doing: the live planet, the Time Machine, or Orbit tracking. */
-export type EarthMode = 'live' | 'time' | 'orbit';
+/** What the World screen is doing: the live planet, the Time Machine, Orbit tracking, or the Moon. */
+export type EarthMode = 'live' | 'time' | 'orbit' | 'moon';
+export type Body = 'earth' | 'moon';
 
 let mode: EarthMode = 'live';
+/** The body last requested from the Earth screen, so a mode change asks for it only once. */
+let requestedBody: Body = 'earth';
 const listeners = new Set<() => void>();
 
 export function setEarthMode(next: EarthMode): void {
   if (next === mode) return;
   mode = next;
   listeners.forEach((l) => l());
+}
+
+export function bodyForMode(m: EarthMode): Body {
+  return m === 'moon' ? 'moon' : 'earth';
+}
+
+export function requestedBodyNow(): Body {
+  return requestedBody;
+}
+
+/** The Earth screen is showing (or was asked to show) this body; keep the mode in step. */
+export function noteBody(body: Body): void {
+  requestedBody = body;
+  if (body === 'moon') setEarthMode('moon');
+  else if (mode === 'moon') setEarthMode('live');
+}
+
+/** After actions are queued: the last body they ask for, if any, decides the mode. */
+export function noteBodyFromActions(actions: { type: string; body?: unknown }[]): void {
+  const last = [...actions].reverse().find((a) => a.type === 'set_body');
+  if (last && (last.body === 'earth' || last.body === 'moon')) noteBody(last.body);
+}
+
+export function _resetEarthModeForTest(): void {
+  mode = 'live';
+  requestedBody = 'earth';
 }
 
 export function useEarthMode(): EarthMode {

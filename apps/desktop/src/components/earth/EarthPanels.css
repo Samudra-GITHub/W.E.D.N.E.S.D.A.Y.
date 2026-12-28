@@ -51,7 +51,32 @@
 .investigate__weather { font-size: var(--fs-13); color: var(--text-2); }
 .investigate__list { list-style: none; display: grid; gap: 2px; }
 
+/* Lunar Time Machine: a column at the right; the Moon's own camera controls are at the left. */
+.earth-panel--moon { top: 64px; right: 16px; width: min(380px, calc(100% - 260px)); max-height: calc(100% - 200px); overflow-y: auto; }
+@media (max-width: 1099px) { .earth-panel--moon { max-height: calc(100% - 260px); } }
+.moon__filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.moon__filters label { display: grid; gap: 4px; font-size: var(--fs-11); color: var(--text-3); }
+.moon__filters .field { height: 32px; min-width: 0; }
+.moon__list { list-style: none; display: grid; gap: 2px; max-height: 220px; overflow-y: auto; }
+.moon__item { display: grid; grid-template-columns: 12px 1fr; column-gap: var(--sp-2); width: 100%; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.moon__item:hover { background: var(--surface-0); }
+.moon__item--unlocated { cursor: default; padding-left: calc(8px + 12px + var(--sp-2)); grid-template-columns: 1fr; }
+.moon__item--unlocated:hover { background: transparent; }
+.moon__name { grid-column: 2; font-size: var(--fs-13); font-weight: 550; color: var(--text-1); }
+.moon__item--unlocated .moon__name, .moon__item--unlocated .moon__meta { grid-column: 1; }
+.moon__item--unlocated .moon__name { color: var(--text-2); }
+.moon__meta { grid-column: 2; font-size: var(--fs-12); color: var(--text-3); }
+.moon__mark { grid-row: 1; align-self: center; width: 9px; height: 9px; border-radius: 50%; color: #c4cad6; }
+.moon__mark--landing { color: #6fd3e8; }
+.moon__mark--failed { color: #e9b872; }
+.moon__mark--confirmed { background: currentColor; }
+.moon__mark--approximate { border: 2px solid currentColor; }
+.moon__mark--uncertain { border: 2px dashed currentColor; }
+.moon__craft { display: grid; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line-1); }
+.moon__subhead { font-size: var(--fs-11); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.moon__craft-row { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); align-items: start; }
+
 @media (max-width: 720px) {
   .earth-panel { left: 10px !important; right: 10px !important; width: auto !important; transform: none !important; }
-  .earth-panel--time, .earth-panel--orbit, .earth-panel--investigate { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 300px); max-height: 38vh; overflow-y: auto; }
+  .earth-panel--time, .earth-panel--orbit, .earth-panel--investigate, .earth-panel--moon { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 300px); max-height: 38vh; overflow-y: auto; }
 }

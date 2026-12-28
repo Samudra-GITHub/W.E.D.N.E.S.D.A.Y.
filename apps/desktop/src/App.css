@@ -112,6 +112,7 @@
 @media (max-width: 420px) {
   .rail__item[data-optional] { display: none; }
   .topbar__stop kbd { display: none; }
+  .shell[data-tab='earth'] .topbar__mode { padding: 0 5px; letter-spacing: 0; }
 }
 .topbar__mic { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: var(--r-sm); background: var(--danger-soft); color: var(--danger); font-weight: 600; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .shell { transition: none; } }
@@ -169,7 +170,7 @@
   .stage__view.view-enter, .stage__earth:not([hidden]) { animation: none; }
 }
 
-/* ---- World modes: Live, Time, Orbit -------------------------------------------- */
+/* ---- World modes: Live, Time, Orbit, Moon -------------------------------------------- */
 .topbar__modes { display: inline-flex; gap: 2px; padding: 3px; margin-left: var(--sp-3); border-radius: var(--r-md); background: var(--surface-overlay); border: 1px solid var(--line-1); }
 .topbar__mode { height: 26px; padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--text-2); font-size: var(--fs-12); font-weight: 600; letter-spacing: 0.04em; }
 .topbar__mode:hover { color: var(--text-1); }

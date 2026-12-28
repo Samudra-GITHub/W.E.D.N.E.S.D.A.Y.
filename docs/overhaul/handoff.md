@@ -73,7 +73,8 @@ Recordings and scores stay in this window's memory when you move between screens
 - No user authentication on the local API: loopback bind, Host check, and CORS only.
 - Audit log and approvals are in memory: lost on restart, and pending approvals expire after 5 minutes.
 - No durable task store; a backend restart drops in-flight requests (reported as failures, never retried).
-- The model runs on the CPU here: Ollama's log shows `total_vram="0 B"` and drops the Intel UHD 770, so it never sees the RTX 4050. Plain replies take about 10–55 s; an Ask the Earth question takes 6–7 minutes, mostly reading the 13 tool definitions (about 1,900 prompt tokens at about 28 tokens/s) twice and writing the answer. Check the NVIDIA driver and the laptop's graphics mode (MUX or Optimus) before tuning anything else.
+- The model now runs mostly on the RTX 4050 (28 Dec 2026, driver 617.71): questions take 4–47 s. Its context is set to 12,288 tokens in `models/ollama_adapter.py`; Ollama's default 4,096 silently cut off the system instructions once a tool result came back, and one question got no answer at all.
+- If answers take minutes again, Ollama has lost the GPU. In November its log showed `total_vram="0 B"` and dropped the Intel UHD 770, so it never saw the RTX 4050. Plain replies took about 10–55 s and an Ask the Earth question 6–7 minutes, mostly reading the 13 tool definitions (about 1,900 prompt tokens at about 28 tokens/s) twice and writing the answer. Check the NVIDIA driver and the laptop's graphics mode (MUX or Optimus) before tuning anything else.
 - qwen2.5:7b lists every record in its answer even when told not to, and sometimes prints raw UTC timestamps. An instruction to keep it short was tried and made no difference, so it was removed. It also invented a record twice in live runs, so `unmatched_record_mentions` in `backend/friday/earth/actions.py` checks every "M x.x - place" in the answer against the records the tools returned and sends any misses in `unmatched_mentions`; the app warns above the answer. For active fires, `unmatched_fire_claims` in `backend/friday/earth/fire_check.py` checks strengths, counts and coordinates; place names there can't be checked, because FIRMS gives none. Other record types are not checked.
 - The Vite dev server can restart without its `/api` proxy if many files change at once (a branch switch, say). Pulse then shows `Unexpected token '<'`. Restart the desktop dev server.
 - Dark theme only. The light-theme tokens exist as names, but no light palette was shipped.
@@ -134,6 +135,18 @@ One contract carries every change the assistant or a panel asks Earth to make. I
 - **Pulse** (`GET /world/briefing`) lists USGS M4.5+, GDACS and EONET records with source and time. `POST /world/briefing/summary` asks the local model for a summary, with the records wrapped as data, and the panel labels it as the model's reading.
 - Tests: `tests/unit/test_earth_actions.py`, `apps/desktop/test/earthActions.test.mjs`, and the frame's `wednesdayEarth.test.mjs` and `wednesdayRecords.test.mjs`.
 
+## Moon
+
+- **Data.** `backend/friday/moon/data/lunar_catalog.json` holds 96 landing and impact sites (NSSDCA) and 102 named features (IAU/USGS). It is built by `scripts/build_lunar_catalog.py` from saved copies of the source pages, listed at the top of that script; run it again to pick up new missions. Links must be `https`: the Moon view refuses a site with any other link, so the backend refuses it first.
+- **Spacecraft.** `moon/horizons.py` asks JPL Horizons for a window of samples every 2 minutes, cached for 30 minutes. LRO, Chandrayaan-2 and Danuri have positions. Horizons can't place the two ARTEMIS probes in Moon-fixed coordinates, and CAPSTONE's record has ended; the panel says so. The list of spacecraft is fixed in that file.
+- **Routes and tools.** `GET /moon/catalog` and `GET /moon/spacecraft`; the assistant has `get_lunar_sites`, `get_lunar_spacecraft` and `control_moon`.
+- **Contract.** `set_body`, `moon_preset`, `moon_focus`, `moon_layer`, `show_moon_sites`, `show_moon_features`, `show_moon_spacecraft` and `select_moon`, checked in the same three places as Earth's: `earth/actions.py`, `services/moonActions.ts`, and the frame's `src/moon/moonContract.js`.
+- **View.** `src/moon/moonMode.js` creates a second Cesium viewer on the Moon's ellipsoid and destroys it on return. Earth stops rendering meanwhile. The frame reports the body on screen with `wednesday:body`, which keeps the mode buttons in step.
+- **Labels** are painted by `moonMode.js` on its own canvas, because the shared world overlay serves only Earth's viewer and Cesium labels are forbidden by `noCesiumLabels.test.mjs`.
+- **"Now" is the computer's clock.** Spacecraft positions are wrong by however much that clock is wrong.
+- **Imagery** is the LRO WAC mosaic alone. Don't blend LOLA shaded relief over it: the two are lit from different sides, so it doubled the shadows in the eastern hemisphere and cancelled them in the western one, with a seam at 180°.
+- Tests: `tests/unit/test_moon.py`, `apps/desktop/test/moonActions.test.mjs`, and the frame's `src/moon/moonContract.test.mjs`.
+
 ## Render quality
 
 `src/app/renderQuality.js`, installed next to the render governor in `src/app/tools.js`.
@@ -141,4 +154,4 @@ One contract carries every change the assistant or a panel asks Earth to make. I
 - Cesium's default draws at CSS pixels and ignores `devicePixelRatio`, so on a high-DPI or 4K screen the globe was drawn at a fraction of the screen's resolution and stretched. It now draws at the device's own pixels, capped at a 3840×2160 frame, and asks for finer map tiles to match (`maximumScreenSpaceError` from 2 down to 1). Up to 1,000 globe tiles stay cached, not 100, so going back to a place doesn't refetch it.
 - A frame-time monitor averages 45 continuous frames. Above 22 ms it first swaps 4× MSAA for FXAA (MSAA cost about 12 ms a frame on the Intel GPU), then lowers resolution in 0.15 steps down to CSS pixels. Below 14 ms it restores resolution, then MSAA; if restoring MSAA makes frames slow again, MSAA stays off for the session. On-demand (idle) rendering is never measured.
 - Measured at 1280×800 with flights and satellites on: 29.9 ms median per frame before, 19.7 ms after, on the Intel UHD 770.
-- **The browser renders on the Intel UHD 770, not the RTX 4050** (`UNMASKED_RENDERER_WEBGL`). Full resolution needs the RTX: Windows Settings → System → Display → Graphics, set the browser (or the desktop app's runtime) to High performance. The same setting, or the NVIDIA driver, is why Ollama sees no GPU.
+- **The browser renders on the Intel UHD 770, not the RTX 4050** (`UNMASKED_RENDERER_WEBGL`). Full resolution needs the RTX: Windows Settings → System → Display → Graphics, set the browser (or the desktop app's runtime) to High performance.

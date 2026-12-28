@@ -157,9 +157,9 @@ export const App: React.FC = () => {
           <h1 className="topbar__title">{currentTitle}</h1>
           {tab === 'earth' && (
             <div className="topbar__modes" role="group" aria-label="World mode">
-              {(['live', 'time', 'orbit'] as EarthMode[]).map((m) => (
+              {(['live', 'time', 'orbit', 'moon'] as EarthMode[]).map((m) => (
                 <button key={m} type="button" className="topbar__mode" aria-pressed={earthMode === m} onClick={() => setEarthMode(m)}>
-                  {m === 'live' ? 'Live' : m === 'time' ? 'Time' : 'Orbit'}
+                  {m === 'live' ? 'Live' : m === 'time' ? 'Time' : m === 'orbit' ? 'Orbit' : 'Moon'}
                 </button>
               ))}
             </div>

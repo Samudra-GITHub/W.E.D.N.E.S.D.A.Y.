@@ -196,6 +196,14 @@ class Settings(BaseModel):
     firms_cache_ttl_seconds: int = 30 * 60
     firms_max_points: int = 4000
 
+    # Lunar spacecraft ephemerides (JPL Horizons, keyless). One request per spacecraft
+    # per window; Horizons asks clients not to send many requests at once.
+    horizons_url: str = Field(
+        default_factory=lambda: os.environ.get("HORIZONS_URL", "https://ssd.jpl.nasa.gov/api/horizons.api")
+    )
+    horizons_cache_ttl_seconds: int = 30 * 60
+    horizons_timeout_seconds: float = 30.0
+
     max_turns_per_request: int = 6
     max_tool_calls_per_turn: int = 8
     max_active_conversations: int = 50

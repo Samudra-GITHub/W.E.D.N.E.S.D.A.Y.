@@ -79,6 +79,10 @@ class OllamaAdapter(BaseModelAdapter):
             "options": {
                 "temperature": 0.2,
                 "num_predict": 700,
+                # Ollama's default 4096 is too small: the tool definitions take about 3,000 tokens
+                # and one full tool result up to about 5,700. Past the limit it drops the start of
+                # the prompt, which is the system instructions, without an error.
+                "num_ctx": 12288,
             },
         }
         if tools:

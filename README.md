@@ -44,7 +44,7 @@ The assistant: conversation, voice and approvals, all on a local model.
 <td width="33%" valign="top">
 
 ### 🌍 World
-The living Earth, in three modes: **Live**, **Time** (history playback and comparison) and **Orbit** (satellites, aircraft, ships).
+The living Earth, in four modes: **Live**, **Time** (history playback and comparison), **Orbit** (satellites, aircraft, ships) and **Moon** (every landing and impact, and the spacecraft in orbit now).
 
 </td>
 <td width="33%" valign="top">
@@ -89,6 +89,8 @@ Type or say a question on the World screen, such as *"Show earthquakes above mag
 **What happened here?** Press it on the globe, then click anywhere. You get the current weather there and every record from the past 7 days whose own coordinates fall within 250 km, with the sources consulted and any that couldn't be reached. Country-wide reports are never pinned to the point.
 
 **Time.** Pick a period of up to 92 days and a minimum magnitude, then play it back day by day or compare it with another period. Records come from the USGS earthquake catalogue and NASA EONET archives; a missing archive is listed as missing, never shown as a quiet month.
+
+**The Moon.** Switch to **Moon** and the camera leaves Earth for a second globe, built from NASA's Lunar Reconnaissance Orbiter photographs. Play the record of landings and impacts from 1959 to today, filter it by agency or outcome, or follow an orbiter. Each site is marked confirmed, approximate or uncertain, as its source gives it; the 18 with no published location are listed but never drawn. Spacecraft appear only where JPL Horizons has a current position for them. You can ask about it too: *"Where did Apollo 11 land?"*
 
 ## ⚡ The intelligence core
 
@@ -209,7 +211,7 @@ npm --prefix apps/desktop run build
 npm --prefix apps/gods-eye-view test
 ```
 
-At the last full run: backend 232 passed; desktop 45 passed, with a clean type check and build; Earth 9,117 passed and 11 skipped of 9,130. Two timing tests failed under load and passed when run alone; see [verification](docs/overhaul/verification.md).
+At the last full run: backend 321 passed; desktop 51 passed, with a clean type check and build; Earth 9,144 passed and 10 skipped of 9,154; see [verification](docs/overhaul/verification.md).
 
 </details>
 
@@ -222,12 +224,12 @@ At the last full run: backend 232 passed; desktop 45 passed, with a clean type c
 - the seven states of the core, including **executing** while a tool runs
 - the redesigned Activity, Memory, Security, and Settings screens, and the phone layout
 - what happens when things go wrong: a stopped backend, denied location permission (simulated), a graphics (WebGL) failure, plus the Cyber layout and the cockpit view
+- the Moon: landing sites, following an orbiter, the timeline, and questions answered by the real local model
 - Ask the Earth with the real local model, Pulse with Show on Earth, Time playback, Orbit with Follow the ISS, and What happened here?
 
 **Not yet verified:**
 - voice recognition on a real microphone
 - frame rate on a dedicated graphics card
-- Ask the Earth replies on a GPU: on this machine Ollama finds no NVIDIA GPU, so a question takes about 6 minutes on the CPU
 - live ships, which need an AISStream key
 
 More detail is in [docs/overhaul](docs/overhaul).
@@ -239,7 +241,7 @@ More detail is in [docs/overhaul](docs/overhaul).
 - **Data:**
   - Map imagery from Esri.
   - Geocoding and places © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
-  - Earthquakes from USGS; natural events from NASA EONET; disaster alerts from GDACS; weather from Open-Meteo; orbits from CelesTrak; aircraft from adsb.lol and OpenSky.
+  - Earthquakes from USGS; natural events from NASA EONET; disaster alerts from GDACS; weather from Open-Meteo; orbits from CelesTrak; lunar sites from NASA NSSDCA, lunar names from the IAU/USGS Gazetteer, lunar spacecraft from NASA/JPL Horizons, and lunar imagery (LRO WAC, NASA/GSFC/Arizona State University) from NASA Moon Trek; aircraft from adsb.lol and OpenSky.
 - **Local model:** runs through [Ollama](https://ollama.com/).
 
 <div align="center">
